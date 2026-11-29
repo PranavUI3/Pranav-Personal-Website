@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 
 import Navbar from "./components/Navbar";
@@ -10,7 +9,6 @@ function App() {
   const [messages, setMessages] = useState([]);
 
   const handleAnalyze = async (jobDescription) => {
-
     // Add user's message
     const userMessage = {
       id: Date.now(),
@@ -62,9 +60,7 @@ ${(analysis.recommendations ?? []).map((item) => `• ${item}`).join("\n")}
       };
 
       setMessages((prev) => [...prev, aiMessage]);
-
     } catch (error) {
-
       console.error("Analysis error:", error);
 
       const errorMessage = {

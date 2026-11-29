@@ -15,13 +15,6 @@ export const analyzeJobDescription = async (jobDescription) => {
     if (!response.ok) {
       throw new Error("Failed to analyze job description");
     }
-
-    const data = await response.json();
-
-    console.log("Backend response:", data);
-
-    return data;
-
     return data;
   } catch (error) {
     console.error("Error analyzing job description:", error);

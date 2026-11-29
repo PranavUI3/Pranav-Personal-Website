@@ -18,12 +18,10 @@ const JDAnalyzer = ({ onAnalyze }) => {
 
   return (
     <section className="fixed bottom-0 left-0 w-full bg-slate-900/80 backdrop-blur-xl border-t border-slate-800/80 shadow-[0_-10px_40px_rgba(0,0,0,0.5)] px-4 py-5 z-50 transition-all duration-300">
-      
       {/* Background Accent Glow */}
       <div className="absolute inset-0 bg-linear-to-r from-cyan-500/5 via-indigo-500/5 to-purple-500/5 pointer-events-none" />
 
       <form onSubmit={handleSubmit} className="relative max-w-4xl mx-auto">
-        
         {/* Label Header */}
         <div className="flex items-center justify-between mb-2.5">
           <label
@@ -36,7 +34,7 @@ const JDAnalyzer = ({ onAnalyze }) => {
               Paste the role target specifications
             </span>
           </label>
-          
+
           <span className="text-[11px] font-mono text-cyan-400/80 bg-cyan-950/50 px-2 py-0.5 rounded border border-cyan-800/40 hidden sm:inline-block">
             {jobDescription.length} chars
           </span>
@@ -44,7 +42,6 @@ const JDAnalyzer = ({ onAnalyze }) => {
 
         {/* Input & Button Container */}
         <div className="flex flex-col sm:flex-row gap-3 items-stretch">
-          
           <div className="relative flex-1 group">
             <textarea
               id="jobDescription"
@@ -63,9 +60,24 @@ const JDAnalyzer = ({ onAnalyze }) => {
           >
             {isAnalyzing ? (
               <>
-                <svg className="animate-spin h-4 w-4 text-white" viewBox="0 0 24 24" fill="none">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                <svg
+                  className="animate-spin h-4 w-4 text-white"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                >
+                  <circle
+                    className="opacity-25"
+                    cx="12"
+                    cy="12"
+                    r="10"
+                    stroke="currentColor"
+                    strokeWidth="4"
+                  />
+                  <path
+                    className="opacity-75"
+                    fill="currentColor"
+                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+                  />
                 </svg>
                 <span>Analyzing...</span>
               </>
@@ -78,19 +90,27 @@ const JDAnalyzer = ({ onAnalyze }) => {
               </>
             )}
           </button>
-
         </div>
 
         {/* Footer info */}
         <div className="flex items-center justify-between mt-2.5 px-1">
           <p className="text-xs text-slate-400 flex items-center gap-1.5">
-            <svg className="w-3.5 h-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            <svg
+              className="w-3.5 h-3.5 text-slate-500"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+              />
             </svg>
             Evaluates matching technical stack & qualifications instantly.
           </p>
         </div>
-
       </form>
     </section>
   );

@@ -4,7 +4,6 @@ import Message from "./Message";
 const ChatWindow = ({ messages }) => {
   return (
     <section className="h-[50%] max-w-4xl mx-auto mt-10 rounded-2xl shadow-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden transition-all duration-300">
-      
       {/* Header */}
       <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-900/50 backdrop-blur-sm flex items-center justify-between">
         <div className="flex items-center space-x-3">
@@ -33,7 +32,6 @@ const ChatWindow = ({ messages }) => {
           </div>
         )}
       </div>
-
     </section>
   );
 };

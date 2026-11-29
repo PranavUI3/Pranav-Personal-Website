@@ -3,7 +3,6 @@ import React from "react";
 const Navbar = () => {
   return (
     <nav className="sticky top-0 z-50 flex justify-between items-center px-6 md:px-10 py-4 bg-slate-900/80 backdrop-blur-xl border-b border-slate-800/80 shadow-[0_4px_30px_rgba(0,0,0,0.4)] transition-all duration-300">
-      
       {/* Background Glow */}
       <div className="absolute inset-0 bg-linear-to-r from-cyan-500/5 via-indigo-500/5 to-purple-500/5 pointer-events-none" />
 
@@ -30,16 +29,17 @@ const Navbar = () => {
       {/* Action Button */}
       <div className="relative">
         <a
-          href="https://github.com" 
+          href="https://github.com"
           target="_blank"
           rel="noopener noreferrer"
           className="group flex items-center gap-2 bg-linear-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 transition-all duration-200 text-white px-5 py-2.5 rounded-xl font-semibold text-xs md:text-sm shadow-lg shadow-cyan-500/20 hover:shadow-cyan-500/35 active:scale-95"
         >
           <span>Let's Connect</span>
-          <span className="transition-transform duration-200 group-hover:translate-x-0.5">→</span>
+          <span className="transition-transform duration-200 group-hover:translate-x-0.5">
+            →
+          </span>
         </a>
       </div>
-
     </nav>
   );
 };
