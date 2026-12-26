@@ -1,0 +1,302 @@
+
+@import "tailwindcss";
+
+/* Class-based dark mode */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* =========================================
+   DARK THEME
+========================================= */
+
+:root {
+  color-scheme: dark;
+
+  --background: #090d1c;
+  --foreground: #f8faff;
+
+  --surface: #11182b;
+  --surface-secondary: #18223a;
+  --surface-hover: #202d49;
+
+  --primary: #3b82f6;
+  --primary-hover: #2563eb;
+  --secondary: #9333ea;
+  --accent: #a78bfa;
+
+  --muted: #a1abc2;
+  --border: #28334c;
+
+  --gradient-start: #2563eb;
+  --gradient-middle: #6366f1;
+  --gradient-end: #9333ea;
+
+  --glow-blue: rgba(37, 99, 235, 0.15);
+  --glow-purple: rgba(147, 51, 234, 0.13);
+
+  --card-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+}
+
+/* =========================================
+   LIGHT THEME
+========================================= */
+
+html.light {
+  color-scheme: light;
+
+  --background: #f7f8ff;
+  --foreground: #151a32;
+
+  --surface: #ffffff;
+  --surface-secondary: #eff2ff;
+  --surface-hover: #e4e9ff;
+
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --secondary: #7e22ce;
+  --accent: #6d28d9;
+
+  --muted: #626b85;
+  --border: #dfe4f2;
+
+  --gradient-start: #2563eb;
+  --gradient-middle: #6366f1;
+  --gradient-end: #9333ea;
+
+  --glow-blue: rgba(37, 99, 235, 0.09);
+  --glow-purple: rgba(147, 51, 234, 0.07);
+
+  --card-shadow: 0 12px 35px rgba(36, 55, 110, 0.07);
+}
+
+/* =========================================
+   TAILWIND THEME MAPPING
+========================================= */
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+
+  --color-surface: var(--surface);
+  --color-surface-secondary: var(--surface-secondary);
+  --color-surface-hover: var(--surface-hover);
+
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-secondary: var(--secondary);
+  --color-accent: var(--accent);
+
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+/* =========================================
+   GLOBAL STYLES
+========================================= */
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 100px;
+}
+
+body {
+  min-height: 100vh;
+  background-color: var(--background);
+
+  background-image:
+    radial-gradient(
+      ellipse at 10% 5%,
+      var(--glow-blue),
+      transparent 40%
+    ),
+    radial-gradient(
+      ellipse at 90% 20%,
+      var(--glow-purple),
+      transparent 38%
+    );
+
+  background-attachment: fixed;
+
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), sans-serif;
+
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  transition:
+    background-color 0.3s ease,
+    color 0.3s ease;
+}
+
+::selection {
+  background: var(--primary);
+  color: #ffffff;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  cursor: pointer;
+}
+
+/* =========================================
+   GRADIENT SYSTEM
+========================================= */
+
+.gradient-text {
+  background: linear-gradient(
+    110deg,
+    var(--gradient-start),
+    var(--gradient-middle),
+    var(--gradient-end)
+  );
+
+  background-size: 200% auto;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+.gradient-bg {
+  background: linear-gradient(
+    110deg,
+    var(--gradient-start),
+    var(--gradient-middle),
+    var(--gradient-end)
+  );
+}
+
+.gradient-border {
+  border: 1px solid transparent;
+
+  background:
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    linear-gradient(
+      110deg,
+      var(--gradient-start),
+      var(--gradient-end)
+    ) border-box;
+}
+
+.gradient-button {
+  background: linear-gradient(
+    110deg,
+    var(--gradient-start),
+    var(--gradient-end)
+  );
+
+  color: #ffffff;
+
+  transition:
+    transform 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.gradient-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px var(--glow-purple);
+}
+
+/* =========================================
+   REUSABLE COMPONENT STYLES
+========================================= */
+
+.container-custom {
+  width: min(100% - 2rem, 1200px);
+  margin-inline: auto;
+}
+
+.section-padding {
+  padding-block: 6rem;
+}
+
+.surface-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--card-shadow);
+}
+
+.glass {
+  background: color-mix(
+    in srgb,
+    var(--surface) 78%,
+    transparent
+  );
+
+  border: 1px solid var(--border);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+/* =========================================
+   ANIMATIONS
+========================================= */
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(25px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-12px);
+  }
+}
+
+@keyframes gradient-shift {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+.animate-fade-up {
+  animation: fade-up 0.7s ease-out both;
+}
+
+.animate-float {
+  animation: float 4s ease-in-out infinite;
+}
+
+.animate-gradient {
+  background-size: 200% 200%;
+  animation: gradient-shift 5s ease infinite;
+}
+
+/* =========================================
+   ACCESSIBILITY
+========================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
