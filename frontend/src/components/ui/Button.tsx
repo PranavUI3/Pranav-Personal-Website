@@ -1,4 +1,3 @@
-
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -14,11 +13,9 @@ interface ButtonProps {
 }
 
 const variants: Record<ButtonVariant, string> = {
-  primary:
-    "gradient-button border border-transparent text-white",
+  primary: "gradient-button border border-transparent text-white",
 
-  secondary:
-    "bg-surface-secondary text-foreground hover:bg-surface-hover",
+  secondary: "bg-surface-secondary text-foreground hover:bg-surface-hover",
 
   outline:
     "border border-border text-foreground hover:border-primary hover:text-primary",
@@ -49,11 +46,7 @@ export default function Button({
   }
 
   return (
-    <button
-      type={type}
-      onClick={onClick}
-      className={styles}
-    >
+    <button type={type} onClick={onClick} className={styles}>
       {children}
     </button>
   );

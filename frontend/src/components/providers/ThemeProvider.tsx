@@ -1,4 +1,3 @@
-
 "use client";
 
 import { ThemeProvider as NextThemeProvider } from "next-themes";
@@ -8,13 +7,11 @@ interface ThemeProviderProps {
   children: ReactNode;
 }
 
-export default function ThemeProvider({
-  children,
-}: ThemeProviderProps) {
+export default function ThemeProvider({ children }: ThemeProviderProps) {
   return (
     <NextThemeProvider
       attribute="class"
-      defaultTheme="dark"
+      defaultTheme="light"
       enableSystem={false}
       disableTransitionOnChange={false}
     >

@@ -1,4 +1,3 @@
-
 @import "tailwindcss";
 
 /* Class-based dark mode */
@@ -110,16 +109,8 @@ body {
   background-color: var(--background);
 
   background-image:
-    radial-gradient(
-      ellipse at 10% 5%,
-      var(--glow-blue),
-      transparent 40%
-    ),
-    radial-gradient(
-      ellipse at 90% 20%,
-      var(--glow-purple),
-      transparent 38%
-    );
+    radial-gradient(ellipse at 10% 5%, var(--glow-blue), transparent 40%),
+    radial-gradient(ellipse at 90% 20%, var(--glow-purple), transparent 38%);
 
   background-attachment: fixed;
 
@@ -180,11 +171,8 @@ button {
 
   background:
     linear-gradient(var(--surface), var(--surface)) padding-box,
-    linear-gradient(
-      110deg,
-      var(--gradient-start),
-      var(--gradient-end)
-    ) border-box;
+    linear-gradient(110deg, var(--gradient-start), var(--gradient-end))
+      border-box;
 }
 
 .gradient-button {
@@ -226,11 +214,7 @@ button {
 }
 
 .glass {
-  background: color-mix(
-    in srgb,
-    var(--surface) 78%,
-    transparent
-  );
+  background: color-mix(in srgb, var(--surface) 78%, transparent);
 
   border: 1px solid var(--border);
   backdrop-filter: blur(18px);
@@ -254,7 +238,8 @@ button {
 }
 
 @keyframes float {
-  0%, 100% {
+  0%,
+  100% {
     transform: translateY(0);
   }
 
@@ -264,7 +249,8 @@ button {
 }
 
 @keyframes gradient-shift {
-  0%, 100% {
+  0%,
+  100% {
     background-position: 0% 50%;
   }
 

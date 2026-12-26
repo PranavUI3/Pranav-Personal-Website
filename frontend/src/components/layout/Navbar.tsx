@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -25,7 +24,6 @@ export default function Navbar() {
     <header className="sticky top-0 z-50 border-b border-border glass">
       <Container>
         <nav className="flex h-20 items-center justify-between">
-
           {/* Logo */}
           <Link
             href="/"
@@ -33,18 +31,14 @@ export default function Navbar() {
             className="flex items-center gap-3"
           >
             <div className="flex h-10 w-10 items-center justify-center rounded-xl gradient-bg shadow-lg shadow-primary/20">
-              <span className="text-xl font-bold text-white">
-                P
-              </span>
+              <span className="text-xl font-bold text-white">P</span>
             </div>
 
             <div className="flex flex-col">
               <span className="text-base font-bold tracking-tight">
                 Pranav Sharma
               </span>
-              <span className="text-xs text-muted">
-                Developer Portfolio
-              </span>
+              <span className="text-xs text-muted">Developer Portfolio</span>
             </div>
           </Link>
 
@@ -69,7 +63,6 @@ export default function Navbar() {
               href="/contact"
               className="hidden items-center gap-2 rounded-xl gradient-button px-4 py-2.5 text-sm font-semibold md:inline-flex"
             >
-              
               <ArrowUpRight size={16} />
             </Link>
 
@@ -81,11 +74,7 @@ export default function Navbar() {
               aria-expanded={menuOpen}
               className="flex h-10 w-10 items-center justify-center rounded-xl border border-border md:hidden"
             >
-              {menuOpen ? (
-                <X size={21} />
-              ) : (
-                <Menu size={21} />
-              )}
+              {menuOpen ? <X size={21} /> : <Menu size={21} />}
             </button>
           </div>
         </nav>

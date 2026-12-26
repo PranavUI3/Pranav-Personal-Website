@@ -1,4 +1,3 @@
-
 import type { ReactNode } from "react";
 
 interface ContainerProps {
@@ -10,9 +9,5 @@ export default function Container({
   children,
   className = "",
 }: ContainerProps) {
-  return (
-    <div className={`container-custom ${className}`}>
-      {children}
-    </div>
-  );
+  return <div className={`container-custom ${className}`}>{children}</div>;
 }

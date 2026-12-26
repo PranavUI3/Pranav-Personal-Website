@@ -7,7 +7,7 @@ export default function Hero() {
   return (
     <section
       id="home"
-      className="relative flex min-h-[calc(100vh-80px)] items-center overflow-hidden py-20 md:py-24"
+      className="relative flex items-center overflow-hidden py-12 md:py-16"
     >
       {/* Background decoration */}
       <div className="pointer-events-none absolute -left-40 top-20 h-80 w-80 rounded-full bg-primary/10 blur-[100px]" />
@@ -15,7 +15,7 @@ export default function Hero() {
       <div className="pointer-events-none absolute -right-40 bottom-10 h-96 w-96 rounded-full bg-secondary/10 blur-[120px]" />
 
       <Container>
-        <div className="relative grid items-center gap-14 lg:grid-cols-2 lg:gap-20">
+        <div className="relative grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
           {/* LEFT: Introduction */}
           <div className="animate-fade-up">
             {/* Availability badge */}
@@ -169,12 +169,6 @@ export default function Hero() {
             {/* Floating decoration */}
             <div className="absolute -right-4 top-12 rounded-xl border border-border glass p-3 shadow-xl sm:-right-8">
               <Sparkles size={22} className="text-primary" />
-            </div>
-
-            <div className="absolute -bottom-5 -left-3 rounded-xl border border-border glass px-4 py-3 shadow-xl sm:-left-8">
-              <p className="text-xs font-semibold text-foreground">
-                Learning. Building. Growing.
-              </p>
             </div>
           </div>
         </div>
