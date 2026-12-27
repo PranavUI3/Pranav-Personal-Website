@@ -1,4 +1,5 @@
 import Container from "@/components/ui/Container";
+import Image from "next/image";
 import {
   ExternalLink,
   Plane,
@@ -29,6 +30,7 @@ function GithubIcon({ size = 17 }: { size?: number }) {
 const projects = [
   {
     title: "TerraTrend",
+    image: "/Terra-Trends.png",
     category: "NASA Space Apps 2026",
     number: "01",
     description:
@@ -47,6 +49,7 @@ const projects = [
   },
   {
     title: "Inkloom AI",
+    image: "/Inloom-AI.png",
     category: "CodeNexus 2026",
     number: "02",
     description:
@@ -67,17 +70,12 @@ const projects = [
   },
   {
     title: "Flyvora – Airfare Price Index",
+    image: "/Flyvora.png",
     category: "Smart India Hackathon 2026",
     number: "03",
     description:
       "APIx is an airfare analytics dashboard prototype designed to explore changes in Indian domestic airfares. It provides an overview of airfare indices, route-level trends, lead-time analysis, airline comparisons and data-quality monitoring using demonstration data.",
-    technologies: [
-      "HTML",
-      "CSS",
-      "JavaScript",
-      "Tailwind CSS v4",
-      "Chart.js",
-    ],
+    technologies: ["HTML", "CSS", "JavaScript", "Tailwind CSS v4", "Chart.js"],
     icon: Plane,
     liveUrl: "",
     githubUrl: "",
@@ -85,16 +83,12 @@ const projects = [
   },
   {
     title: "Pranav – Personal Website",
+    image: "",
     category: "Personal Project",
     number: "04",
     description:
       "My personal portfolio website, built to showcase my education, technical skills, projects, certificates and professional journey in web development and AI engineering.",
-    technologies: [
-      "Next.js",
-      "TypeScript",
-      "React",
-      "Tailwind CSS",
-    ],
+    technologies: ["Next.js", "TypeScript", "React", "Tailwind CSS"],
     icon: UserRound,
     liveUrl: "",
     githubUrl: "",
@@ -118,15 +112,14 @@ export default function ProjectsPage() {
             </h1>
 
             <p className="mt-6 text-base leading-8 text-muted sm:text-lg">
-              A collection of projects where I explore technologies,
-              solve practical problems and turn ideas into working
-              applications.
+              A collection of projects where I explore technologies, solve
+              practical problems and turn ideas into working applications.
             </p>
           </div>
 
           {/* Project Cards */}
           <div className="mt-14 grid gap-7 md:grid-cols-2">
-            {projects.map((project) => {
+            {projects.map((project, index) => {
               const Icon = project.icon;
 
               return (
@@ -135,20 +128,22 @@ export default function ProjectsPage() {
                   className="surface-card group overflow-hidden rounded-2xl border border-border transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-xl hover:shadow-primary/10"
                 >
                   {/* Visual Header */}
-                  <div className="relative flex h-48 items-center justify-center overflow-hidden bg-gradient-to-br from-primary/10 via-surface-secondary to-secondary/15">
-                    <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-primary/20 blur-3xl" />
-
-                    <div className="relative flex h-20 w-20 items-center justify-center rounded-2xl border border-primary/20 bg-surface/80 text-primary shadow-lg transition-transform duration-300 group-hover:scale-110">
-                      <Icon size={38} />
-                    </div>
-
-                    <span className="absolute left-5 top-5 rounded-full border border-border bg-surface/80 px-3 py-1.5 text-xs font-medium text-muted">
-                      {project.category}
-                    </span>
-
-                    <span className="absolute bottom-4 right-5 text-sm font-bold text-muted/60">
-                      {project.number}
-                    </span>
+                  <div className="relative aspect-video overflow-hidden rounded-t-2xl bg-gradient-to-br from-blue-500/20 via-purple-500/20 to-indigo-500/20">
+                    {project.image ? (
+                      <Image
+                        src={project.image}
+                        alt={`${project.title} project preview`}
+                        fill
+                        quality={95}
+                        priority={index < 2}
+                        sizes="(max-width: 768px) 100vw, 50vw"
+                        className="object-cover object-top transition-transform duration-500 group-hover:scale-105"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center">
+                        <Icon className="h-16 w-16 text-blue-500" />
+                      </div>
+                    )}
                   </div>
 
                   {/* Project Details */}
