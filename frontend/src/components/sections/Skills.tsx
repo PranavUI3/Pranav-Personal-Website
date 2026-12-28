@@ -1,50 +1,26 @@
-
 import Container from "@/components/ui/Container";
-import {
-  Code2,
-  Server,
-  Database,
-  BrainCircuit,
-} from "lucide-react";
+import { Code2, Server, Database, BrainCircuit } from "lucide-react";
 
 const skillGroups = [
   {
     title: "Frontend Development",
     description: "Creating responsive and interactive user interfaces.",
     icon: Code2,
-    skills: [
-      "HTML",
-      "CSS",
-      "JavaScript",
-      "React.js",
-      "Tailwind CSS",
-    ],
+    skills: ["HTML", "CSS", "JavaScript", "React.js", "Tailwind CSS"],
     learning: ["TypeScript", "Next.js"],
   },
   {
     title: "Backend Development",
     description: "Building server-side applications and APIs.",
     icon: Server,
-    skills: [
-      "Node.js",
-      "Express.js",
-      "REST APIs",
-      "MongoDB",
-      "MySQL",
-    ],
+    skills: ["Node.js", "Express.js", "REST APIs", "MongoDB", "MySQL"],
     learning: [],
   },
   {
     title: "Programming & Data Science",
     description: "Developing programming logic and working with data.",
     icon: Database,
-    skills: [
-      "C++",
-      "Python",
-      "NumPy",
-      "Pandas",
-      "Matplotlib",
-    ],
+    skills: ["C++", "Python", "NumPy", "Pandas", "Matplotlib"],
     learning: [],
   },
   {
@@ -79,8 +55,8 @@ export default function Skills() {
           </h2>
 
           <p className="mt-6 text-base leading-8 text-muted sm:text-lg">
-            Technologies and tools I use while developing projects,
-            exploring AI engineering and expanding my technical knowledge.
+            Technologies and tools I use while developing projects, exploring AI
+            engineering and expanding my technical knowledge.
           </p>
         </div>
 
@@ -94,7 +70,7 @@ export default function Skills() {
                 className="surface-card group rounded-2xl border border-border p-6 transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-xl hover:shadow-primary/10 sm:p-8"
               >
                 <div className="flex items-start gap-4">
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-primary/15 to-secondary/15 text-primary transition-transform duration-300 group-hover:scale-110">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-primary/15 to-secondary/15 text-primary transition-transform duration-300 group-hover:scale-110">
                     <Icon size={25} />
                   </div>
 

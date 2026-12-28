@@ -10,29 +10,29 @@
 :root {
   color-scheme: dark;
 
-  --background: #090d1c;
-  --foreground: #f8faff;
+  --background: #09090b;
+  --foreground: #fafafa;
 
-  --surface: #11182b;
-  --surface-secondary: #18223a;
-  --surface-hover: #202d49;
+  --surface: #111114;
+  --surface-secondary: #18181d;
+  --surface-hover: #202027;
 
   --primary: #3b82f6;
   --primary-hover: #2563eb;
-  --secondary: #9333ea;
+  --secondary: #8b5cf6;
   --accent: #a78bfa;
 
-  --muted: #a1abc2;
-  --border: #28334c;
+  --muted: #a1a1aa;
+  --border: #27272f;
 
-  --gradient-start: #2563eb;
+  --gradient-start: #3b82f6;
   --gradient-middle: #6366f1;
-  --gradient-end: #9333ea;
+  --gradient-end: #8b5cf6;
 
-  --glow-blue: rgba(37, 99, 235, 0.15);
-  --glow-purple: rgba(147, 51, 234, 0.13);
+  --glow-blue: rgba(59, 130, 246, 0.12);
+  --glow-purple: rgba(139, 92, 246, 0.1);
 
-  --card-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+  --card-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
 }
 
 /* =========================================

@@ -1,4 +1,3 @@
-
 type Certificate = {
   title: string;
   category: string;
@@ -68,11 +67,7 @@ const certificates: Certificate[] = [
   },
 ];
 
-function CertificateCard({
-  certificate,
-}: {
-  certificate: Certificate;
-}) {
+function CertificateCard({ certificate }: { certificate: Certificate }) {
   return (
     <article className="group overflow-hidden rounded-2xl border border-slate-200 bg-white/80 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl dark:border-white/10 dark:bg-slate-900/70">
       {/* PDF Preview */}
@@ -84,7 +79,7 @@ function CertificateCard({
           loading="lazy"
         />
 
-        <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-black/70 to-transparent px-4 pb-3 pt-10">
+        <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-linear-to-t from-black/70 to-transparent px-4 pb-3 pt-10">
           <span className="rounded-full border border-white/20 bg-white/15 px-3 py-1 text-xs font-medium text-white backdrop-blur-md">
             {certificate.category}
           </span>
@@ -155,14 +150,13 @@ export default function CertificatesPage() {
           </span>
 
           <h1 className="text-4xl font-bold tracking-tight text-slate-900 dark:text-white md:text-5xl">
-            Certificates &{" "}
-            <span className="gradient-text">Achievements</span>
+            Certificates & <span className="gradient-text">Achievements</span>
           </h1>
 
           <p className="mt-5 text-base leading-8 text-slate-600 dark:text-slate-400 md:text-lg">
             Every certificate represents a step in my journey of learning,
-            building, exploring technology, and participating in
-            developer communities and technical events.
+            building, exploring technology, and participating in developer
+            communities and technical events.
           </p>
 
           <div className="mt-8 flex justify-center gap-8">
@@ -197,15 +191,15 @@ export default function CertificatesPage() {
         </div>
 
         {/* Closing Section */}
-        <div className="mt-16 rounded-2xl border border-blue-500/20 bg-gradient-to-r from-blue-500/10 via-purple-500/10 to-indigo-500/10 px-6 py-10 text-center md:px-12">
+        <div className="mt-16 rounded-2xl border border-blue-500/20 bg-linear-to-r from-blue-500/10 via-purple-500/10 to-indigo-500/10 px-6 py-10 text-center md:px-12">
           <h2 className="text-2xl font-bold text-slate-900 dark:text-white">
             Always Learning, Always Building.
           </h2>
 
           <p className="mx-auto mt-3 max-w-2xl text-sm leading-7 text-slate-600 dark:text-slate-300">
-            These achievements are part of my journey. I look forward
-            to exploring new technologies, taking on challenges, and
-            building meaningful projects.
+            These achievements are part of my journey. I look forward to
+            exploring new technologies, taking on challenges, and building
+            meaningful projects.
           </p>
         </div>
       </section>

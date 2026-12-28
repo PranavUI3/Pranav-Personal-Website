@@ -56,7 +56,7 @@ export default function About() {
                 key={item.title}
                 className="surface-card group rounded-2xl border border-border p-6 transition-all duration-300 hover:-translate-y-2 hover:border-primary/40 hover:shadow-xl hover:shadow-primary/10"
               >
-                <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-primary/15 to-secondary/15 text-primary transition-transform duration-300 group-hover:scale-110">
+                <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-linear-to-br from-primary/15 to-secondary/15 text-primary transition-transform duration-300 group-hover:scale-110">
                   <Icon size={24} />
                 </div>
 

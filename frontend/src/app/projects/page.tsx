@@ -128,7 +128,7 @@ export default function ProjectsPage() {
                   className="surface-card group overflow-hidden rounded-2xl border border-border transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-xl hover:shadow-primary/10"
                 >
                   {/* Visual Header */}
-                  <div className="relative aspect-video overflow-hidden rounded-t-2xl bg-gradient-to-br from-blue-500/20 via-purple-500/20 to-indigo-500/20">
+                  <div className="relative aspect-video overflow-hidden rounded-t-2xl bg-linear-to-br from-blue-500/20 via-purple-500/20 to-indigo-500/20">
                     {project.image ? (
                       <Image
                         src={project.image}

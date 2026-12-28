@@ -132,13 +132,13 @@ export default function Hero() {
           {/* RIGHT: Profile photograph placeholder */}
           <div className="relative mx-auto w-full max-w-md animate-fade-up lg:max-w-none">
             {/* Gradient glow */}
-            <div className="absolute inset-5 rounded-full bg-gradient-to-br from-primary/30 via-secondary/20 to-transparent blur-3xl" />
+            <div className="absolute inset-5 rounded-full bg-linear-to-br from-primary/30 via-secondary/20 to-transparent blur-3xl" />
 
             {/* Decorative ring */}
-            <div className="animate-float relative mx-auto aspect-square w-full max-w-105 rounded-4xl border border-primary/30 bg-gradient-to-br from-primary/10 via-surface to-secondary/10 p-3">
+            <div className="animate-float relative mx-auto aspect-square w-full max-w-105 rounded-4xl border border-primary/30 bg-linear-to-br from-primary/10 via-surface to-secondary/10 p-3">
               <div className="relative flex h-full w-full flex-col items-center justify-center overflow-hidden rounded-3xl border border-border bg-surface-secondary">
                 {/* Decorative gradient */}
-                <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-transparent to-secondary/15" />
+                <div className="absolute inset-0 bg-linear-to-br from-primary/10 via-transparent to-secondary/15" />
 
                 <div className="relative z-10 flex flex-col items-center gap-4 text-center">
                   <div className="flex h-24 w-24 items-center justify-center rounded-full gradient-bg shadow-xl shadow-primary/20">

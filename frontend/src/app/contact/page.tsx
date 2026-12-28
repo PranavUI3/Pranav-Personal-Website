@@ -106,7 +106,7 @@ ${message}
                   rel="noopener noreferrer"
                   className="group flex items-center gap-4 rounded-xl border border-slate-200 bg-white/70 p-4 transition-all hover:-translate-y-1 hover:border-blue-400 hover:shadow-lg dark:border-white/10 dark:bg-slate-900/60 dark:hover:border-blue-400"
                 >
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-purple-600 text-lg font-bold text-white">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-blue-500 to-purple-600 text-lg font-bold text-white">
                     {item.icon}
                   </div>
 
@@ -127,7 +127,7 @@ ${message}
             </div>
 
             {/* Availability */}
-            <div className="mt-8 rounded-xl border border-blue-500/20 bg-gradient-to-r from-blue-500/10 to-purple-500/10 p-5">
+            <div className="mt-8 rounded-xl border border-blue-500/20 bg-linear-to-r from-blue-500/10 to-purple-500/10 p-5">
               <div className="flex items-center gap-2">
                 <span className="h-2.5 w-2.5 rounded-full bg-green-500" />
                 <h3 className="font-semibold text-slate-900 dark:text-white">
