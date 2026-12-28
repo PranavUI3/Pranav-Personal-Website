@@ -2,8 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Menu, X, ArrowUpRight } from "lucide-react";
-
+import { Menu, X, ArrowUpRight, Sparkles } from "lucide-react";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import Container from "@/components/ui/Container";
 
@@ -60,7 +59,16 @@ export default function Navbar() {
             <ThemeToggle />
 
             <Link
+              href="/assistant"
+              className="hidden items-center gap-2 rounded-full bg-gradient-to-r from-blue-500 to-purple-600 px-4 py-2 text-sm font-semibold text-white shadow-md shadow-purple-500/10 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg md:inline-flex"
+            >
+              <Sparkles size={15} />
+              Ask AI
+            </Link>
+
+            <Link
               href="/contact"
+              aria-label="Contact"
               className="hidden items-center gap-2 rounded-xl gradient-button px-4 py-2.5 text-sm font-semibold md:inline-flex"
             >
               <ArrowUpRight size={16} />
@@ -95,10 +103,20 @@ export default function Navbar() {
               ))}
 
               <Link
+                href="/assistant"
+                onClick={closeMenu}
+                className="mt-2 flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-blue-500 to-purple-600 px-4 py-3 text-sm font-semibold text-white shadow-md shadow-purple-500/10 transition-all duration-300 hover:shadow-lg"
+              >
+                <Sparkles size={15} />
+                Ask AI
+              </Link>
+
+              <Link
                 href="/contact"
                 onClick={closeMenu}
-                className="mt-2 flex items-center justify-center gap-2 rounded-xl gradient-button px-4 py-3 text-sm font-semibold"
+                className="flex items-center justify-center gap-2 rounded-xl gradient-button px-4 py-3 text-sm font-semibold"
               >
+                Let&apos;s Talk
                 <ArrowUpRight size={16} />
               </Link>
             </div>

@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 
 import ThemeProvider from "@/components/providers/ThemeProvider";
+import SiteShell from "@/components/layout/SiteShell";
 
 import "./globals.css";
-import Navbar from "@/components/layout/Navbar";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -23,10 +23,8 @@ export const metadata: Metadata = {
     default: "Pranav Sharma | Personal Website",
     template: "%s | Pranav Sharma",
   },
-
   description:
     "Explore Pranav Sharma's personal website, projects, skills, education and professional journey.",
-
   authors: [{ name: "Pranav Sharma" }],
 };
 
@@ -41,9 +39,8 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
         <ThemeProvider>
-          <Navbar />
-          {children}
-          </ThemeProvider>
+          <SiteShell>{children}</SiteShell>
+        </ThemeProvider>
       </body>
     </html>
   );
