@@ -49,3 +49,6 @@ frontend/.vercel
 frontend/*.tsbuildinfo
 next-env.d.ts
 frontend/next-env.d.ts
+
+#Backend
+backend/node_modules/
