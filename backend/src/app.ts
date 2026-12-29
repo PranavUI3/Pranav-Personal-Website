@@ -3,10 +3,14 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 
+import conversationRoutes from "./routes/conversation.routes.js";
+
 const app = express();
 
 // Security middleware
 app.use(helmet());
+
+app.use("/api/conversations", conversationRoutes);
 
 // Allow requests from Next.js frontend
 app.use(
