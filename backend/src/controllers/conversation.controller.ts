@@ -2,10 +2,7 @@ import type { Request, Response } from "express";
 import { prisma } from "../config/prisma.js";
 
 // Create a new conversation
-export const createConversation = async (
-  _req: Request,
-  res: Response
-) => {
+export const createConversation = async (_req: Request, res: Response) => {
   try {
     const conversation = await prisma.conversation.create({
       data: {},
@@ -27,10 +24,7 @@ export const createConversation = async (
 };
 
 // Get conversation with messages
-export const getConversation = async (
-  req: Request,
-  res: Response
-) => {
+export const getConversation = async (req: Request, res: Response) => {
   try {
     const id = Number(req.params.id);
 
