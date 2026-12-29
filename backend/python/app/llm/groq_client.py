@@ -2,15 +2,32 @@ import os
 from pathlib import Path
 
 from dotenv import load_dotenv
-from groq import Groq
+from groq import AsyncGroq
 
-# Locate backend/python/.env
 BASE_DIR = Path(__file__).resolve().parents[2]
 load_dotenv(BASE_DIR / ".env")
 
-client = Groq(api_key=os.getenv("GROQ_API_KEY"))
+GROQ_API_KEY = os.getenv("GROQ_API_KEY")
+GROQ_MODEL = os.getenv("GROQ_MODEL")
 
-models = client.models.list()
+if not GROQ_API_KEY:
+    raise ValueError("GROQ_API_KEY is missing from .env")
 
-for model in models.data:
-    print(model.id)
+if not GROQ_MODEL:
+    raise ValueError("GROQ_MODEL is missing from .env")
+
+client = AsyncGroq(api_key=GROQ_API_KEY)
+
+
+async def generate_response(
+    messages: list[dict[str, str]],
+    temperature: float = 0.3,
+) -> str:
+
+    response = await client.chat.completions.create(
+        model=GROQ_MODEL,
+        messages=messages,
+        temperature=temperature,
+    )
+
+    return response.choices[0].message.content or ""
