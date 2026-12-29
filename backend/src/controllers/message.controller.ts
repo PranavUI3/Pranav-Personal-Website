@@ -1,12 +1,13 @@
 import type { Request, Response } from "express";
 import { prisma } from "../config/prisma.js";
+import { generateAIResponse } from "../services/ai.service.js";
 
 export const createMessage = async (req: Request, res: Response) => {
   try {
     const conversationId = Number(req.params.id);
     const { content } = req.body;
 
-    // Validate conversation ID
+    // 1. Validate conversation ID
     if (!Number.isInteger(conversationId) || conversationId <= 0) {
       res.status(400).json({
         success: false,
@@ -15,7 +16,7 @@ export const createMessage = async (req: Request, res: Response) => {
       return;
     }
 
-    // Validate message content
+    // 2. Validate message content
     if (typeof content !== "string" || !content.trim()) {
       res.status(400).json({
         success: false,
@@ -24,7 +25,7 @@ export const createMessage = async (req: Request, res: Response) => {
       return;
     }
 
-    // Check whether conversation exists
+    // 3. Check whether conversation exists
     const conversation = await prisma.conversation.findUnique({
       where: { id: conversationId },
     });
@@ -37,8 +38,8 @@ export const createMessage = async (req: Request, res: Response) => {
       return;
     }
 
-    // Save message
-    const message = await prisma.message.create({
+    // 4. Save user's message in MySQL
+    const userMessage = await prisma.message.create({
       data: {
         conversationId,
         role: "USER",
@@ -46,17 +47,51 @@ export const createMessage = async (req: Request, res: Response) => {
       },
     });
 
+    // 5. Send question to Python AI service
+    let aiResponse;
+
+    try {
+      aiResponse = await generateAIResponse({
+        question: content.trim(),
+        conversation_id: String(conversationId),
+      });
+    } catch (error) {
+      console.error("AI service error:", error);
+
+      res.status(502).json({
+        success: false,
+        message: "AI service is currently unavailable",
+        data: {
+          userMessage,
+        },
+      });
+      return;
+    }
+
+    // 6. Save assistant's response in MySQL
+    const assistantMessage = await prisma.message.create({
+      data: {
+        conversationId,
+        role: "ASSISTANT",
+        content: aiResponse.answer,
+      },
+    });
+
+    // 7. Return both messages to frontend
     res.status(201).json({
       success: true,
-      message: "Message saved successfully",
-      data: message,
+      message: "Conversation updated successfully",
+      data: {
+        userMessage,
+        assistantMessage,
+      },
     });
   } catch (error) {
     console.error("Create message error:", error);
 
     res.status(500).json({
       success: false,
-      message: "Failed to save message",
+      message: "Failed to process message",
     });
   }
 };
