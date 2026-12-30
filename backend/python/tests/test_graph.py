@@ -6,7 +6,7 @@ from app.graph.builder import graph
 async def main():
 
     initial_state = {
-        "question": "Tell me about Pranav's projects and how they connect with his career goals.",
+        "question": "Explain Pranav AI, its architecture, technologies, and current development status.",
         "conversation_id": None,
         "intent": None,
         "selected_agents": [],
