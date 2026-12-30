@@ -108,3 +108,8 @@ Desktop.ini
 # Personal RAG Knowledge Base
 # ==========================================
 backend/python/knowledge_base/*.pdf
+
+# ==========================================
+# Local Qdrant database
+# ==========================================
+backend/python/storage/qdrant/
