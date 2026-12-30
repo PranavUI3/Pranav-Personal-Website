@@ -3,6 +3,7 @@ from app.llm.groq_client import generate_response
 from app.rag.vector_store import get_qdrant_client
 from app.rag.retriever import retrieve_chunks
 
+
 async def projects_agent_node(state: AgentState) -> dict:
 
     question = state["question"]
@@ -19,8 +20,14 @@ async def projects_agent_node(state: AgentState) -> dict:
         client.close()
 
     context = "\n\n".join(
-        chunk["text"] for chunk in retrieved_chunks
+    chunk["text"]
+    for chunk in retrieved_chunks
+    if chunk.get("text")
     )
+    
+    if not context:
+        context = "No relevant project information was found."
+    
 
     messages = [
         {

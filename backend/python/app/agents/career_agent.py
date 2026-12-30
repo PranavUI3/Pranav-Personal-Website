@@ -19,8 +19,13 @@ async def career_agent_node(state: AgentState) -> dict:
         client.close()
 
     context = "\n\n".join(
-        chunk["text"] for chunk in retrieved_chunks
+    chunk["text"]
+    for chunk in retrieved_chunks
+    if chunk.get("text")
+    
     )
+    if not context:
+        context = "No relevant career information was found."
 
     messages = [
         {

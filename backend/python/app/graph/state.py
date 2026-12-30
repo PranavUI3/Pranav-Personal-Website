@@ -1,4 +1,5 @@
-from typing import TypedDict
+import operator
+from typing import Annotated, TypedDict
 
 
 class AgentState(TypedDict):
@@ -10,6 +11,6 @@ class AgentState(TypedDict):
 
     selected_agents: list[str]
 
-    agent_results: list[str]
+    agent_results: Annotated[list[str], operator.add]
 
     final_answer: str | None
