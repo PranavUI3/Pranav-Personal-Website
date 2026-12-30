@@ -103,3 +103,8 @@ Desktop.ini
 # Vercel
 # ==========================================
 .vercel/
+
+# ==========================================
+# Personal RAG Knowledge Base
+# ==========================================
+backend/python/knowledge_base/*.pdf
