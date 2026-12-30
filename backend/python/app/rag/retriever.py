@@ -7,7 +7,8 @@ from app.rag.collection_manager import COLLECTION_NAME
 def retrieve_chunks(
     client: QdrantClient,
     question: str,
-    limit: int = 3
+    limit: int = 3,
+    min_score: float = 0.45
 ) -> list[dict]:
 
     if not question.strip():
@@ -27,6 +28,8 @@ def retrieve_chunks(
     retrieved_chunks = []
 
     for point in results.points:
+        if point.score < min_score:
+            continue
         retrieved_chunks.append({
             "text": point.payload.get("text", ""),
             "metadata": {

@@ -3,29 +3,36 @@ from app.rag.retriever import retrieve_chunks
 
 
 questions = [
-    "What is TerraTrends?",
-    "What technologies has Pranav used?",
-    "What are Pranav's internship goals?"
+    "What is TerraTrends and what technologies does it use?",
+    "What exactly did Pranav build in Inkloom AI?",
+    "What is Pranav's personal contribution to Flyvora?"
 ]
 
-client = get_qdrant_client()
 
-try:
-    for question in questions:
-        print("\n" + "=" * 60)
-        print("QUESTION:", question)
+def main():
+    client = get_qdrant_client()
 
-        results = retrieve_chunks(
-            client=client,
-            question=question,
-            limit=3
-        )
+    try:
+        for question in questions:
+            print(f"\nQuestion: {question}")
 
-        for index, result in enumerate(results, start=1):
-            print(f"\nResult {index}")
-            print("Similarity score:", round(result["score"], 4))
-            print("Page:", result["metadata"].get("page_number"))
-            print("Text:", result["text"])
+            chunks = retrieve_chunks(
+                client=client,
+                question=question,
+                limit=3
+            )
 
-finally:
-    client.close()
+            for index, chunk in enumerate(chunks, start=1):
+                print(f"\nChunk {index}")
+                print(f"Score: {chunk['score']:.4f}")
+                print(f"Text: {chunk['text']}")
+
+            if not chunks:
+                print("No relevant chunks found.")
+
+    finally:
+        client.close()
+
+
+if __name__ == "__main__":
+    main()

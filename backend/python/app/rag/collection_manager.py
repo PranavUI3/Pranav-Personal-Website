@@ -34,3 +34,17 @@ def get_collection_info(client: QdrantClient):
         return None
 
     return client.get_collection(COLLECTION_NAME)
+
+
+def recreate_collection(client):
+    if client.collection_exists(COLLECTION_NAME):
+        client.delete(
+            collection_name=COLLECTION_NAME,
+            points_selector=models.FilterSelector(
+                filter=models.Filter()
+            )
+        )
+        print(f"All points deleted from '{COLLECTION_NAME}'.")
+
+    else:
+        create_collection(client)

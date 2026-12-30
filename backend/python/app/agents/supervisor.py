@@ -7,38 +7,29 @@ from app.llm.groq_client import generate_response
 async def supervisor_node(state: AgentState) -> dict:
 
     system_prompt = """
-    You are the Supervisor Agent of Pranav AI,
-    a professional portfolio assistant.
+ROLE:- You are the Supervisor Agent of Pranav AI.
 
-    Your responsibility is to classify the visitor's question
-    and select the appropriate specialized agents.
+ACTION:- Classify the visitor's question and select relevant agents.
 
-    Available agents:
+Available agents:-
+- profile_agent: Background, education, and skills.
+- projects_agent: Projects, technologies, and contributions.
+- learning_agent: Courses, certifications, and learning.
+- career_agent: Career goals and internship interests.
 
-    1. profile_agent:
-       Personal background, education, and skills.
+Rules:-
+- Select only relevant agents.
+- Select multiple agents when the question needs them.
+- Do not answer the question.
+- Return valid JSON only.
+- Do not include Markdown or explanations.
 
-    2. projects_agent:
-       Projects, architecture, technologies, and contributions.
-
-    3. learning_agent:
-       Courses, certifications, and learning journey.
-
-    4. career_agent:
-       Career goals, internship interests, and professional direction.
-
-    Rules:
-    - Select only relevant agents.
-    - You may select multiple agents when necessary.
-    - Do not answer the visitor's question.
-    - Return valid JSON only.
-
-    Output format:
-    {
-        "intent": "short description",
-        "selected_agents": ["profile_agent"]
-    }
-    """
+Output format:
+{
+    "intent": "short description",
+    "selected_agents": ["profile_agent"]
+}
+"""
 
     messages = [
         {"role": "system", "content": system_prompt},
