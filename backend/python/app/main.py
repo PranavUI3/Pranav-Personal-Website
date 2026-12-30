@@ -1,11 +1,30 @@
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+
 from app.api.chat import router as chat_router
+from app.rag.embedding_service import get_embedding_model
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Load embedding model during application startup
+    print("Loading embedding model...")
+
+    get_embedding_model()
+
+    print("Embedding model loaded successfully!")
+
+    yield
+
+    print("Pranav AI is shutting down...")
+
 
 app = FastAPI(
     title="Pranav AI",
     description="Hybrid Multi-Agent Portfolio Intelligence System",
     version="1.0.0",
+    lifespan=lifespan,
 )
 
 app.include_router(chat_router, prefix="/api/v1")

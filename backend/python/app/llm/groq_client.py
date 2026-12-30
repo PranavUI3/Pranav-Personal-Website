@@ -31,3 +31,21 @@ async def generate_response(
     )
 
     return response.choices[0].message.content or ""
+
+
+async def stream_response(
+    messages: list[dict[str, str]],
+    temperature: float = 0.3,
+):
+    stream = await client.chat.completions.create(
+        model=GROQ_MODEL,
+        messages=messages,
+        temperature=temperature,
+        stream=True,
+    )
+
+    async for chunk in stream:
+        content = chunk.choices[0].delta.content
+
+        if content:
+            yield content
