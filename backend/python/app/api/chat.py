@@ -1,5 +1,5 @@
 import json
-
+from app.graph.builder import graph
 from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 
@@ -14,15 +14,34 @@ from app.rag.retriever import retrieve_chunks
 router = APIRouter()
 
 
-# Existing endpoint — preserve for now
+# LangGraph-powered chat endpoint
 @router.post("/chat", response_model=ChatResponse)
 async def chat(request: ChatRequest):
+
+    initial_state = {
+        "question": request.question,
+        "conversation_id": request.conversation_id,
+        "intent": None,
+        "selected_agents": [],
+        "agent_results": [],
+        "final_answer": None,
+    }
+
+    # Execute the multi-agent workflow
+    result = await graph.ainvoke(initial_state)
+
+    answer = result.get("final_answer")
+
+    if not answer:
+        answer = "I'm sorry, I couldn't generate a response. Please try again."
+
+    selected_agents = result.get("selected_agents") or []
 
     return ChatResponse(
         success=True,
         conversation_id=request.conversation_id,
-        answer=f"Pranav AI received your question: {request.question}",
-        agent="mock_agent"
+        answer=answer,
+        agent=", ".join(selected_agents) if selected_agents else "fallback",
     )
 
 
