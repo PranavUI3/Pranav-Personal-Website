@@ -1,5 +1,6 @@
 
-from sentence_transformers import SentenceTransformer
+from fastembed import TextEmbedding
+from math import sqrt
 
 MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
 
@@ -7,11 +8,14 @@ MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
 _embedding_model = None
 
 
-def get_embedding_model() -> SentenceTransformer:
+def get_embedding_model() -> TextEmbedding:
     global _embedding_model
 
     if _embedding_model is None:
-        _embedding_model = SentenceTransformer(MODEL_NAME)
+        _embedding_model = TextEmbedding(
+            model_name=MODEL_NAME,
+            threads=1
+        )
 
     return _embedding_model
 
@@ -22,10 +26,19 @@ def generate_embeddings(texts: list[str]) -> list[list[float]]:
 
     model = get_embedding_model()
 
-    embeddings = model.encode(
-        texts,
-        normalize_embeddings=True,
-        show_progress_bar=True
-    )
+    embeddings = model.embed(texts)
 
-    return embeddings.tolist()
+    normalized_embeddings = []
+
+    for embedding in embeddings:
+        vector = embedding.tolist()
+
+        # Preserve the previous normalize_embeddings=True behavior
+        norm = sqrt(sum(value * value for value in vector))
+
+        if norm:
+            vector = [value / norm for value in vector]
+
+        normalized_embeddings.append(vector)
+
+    return normalized_embeddings
