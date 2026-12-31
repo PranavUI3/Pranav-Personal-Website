@@ -10,13 +10,16 @@ const app = express();
 app.use(helmet());
 
 // Allow requests from Next.js frontend
-app.use(
-  cors({
-    origin: "http://localhost:3000",
-    methods: ["GET", "POST", "DELETE"],
-    credentials: true,
-  }),
-);
+const allowedOrigins = [
+  "http://localhost:3000",
+  "https://pranav-portfolio-website-ten.vercel.app",
+];
+
+app.use(cors({
+  origin: allowedOrigins,
+  methods: ["GET", "POST", "DELETE"],
+  credentials: true,
+}));
 
 // Parse incoming JSON
 app.use(express.json());
