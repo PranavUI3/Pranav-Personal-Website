@@ -1,14 +1,11 @@
 import json
-from app.graph.builder import graph
+
 from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 
+from app.graph.builder import graph, streaming_graph
 from app.schemas.request import ChatRequest
 from app.schemas.response import ChatResponse
-
-from app.llm.groq_client import stream_response
-from app.rag.vector_store import get_qdrant_client
-from app.rag.retriever import retrieve_chunks
 
 
 router = APIRouter()
@@ -45,61 +42,69 @@ async def chat(request: ChatRequest):
     )
 
 
-# New streaming endpoint
+# LangGraph-powered streaming endpoint
 @router.post("/chat/stream")
 async def chat_stream(request: ChatRequest):
 
     async def generate():
 
-        client = get_qdrant_client()
+        initial_state = {
+            "question": request.question,
+            "conversation_id": request.conversation_id,
+            "intent": None,
+            "selected_agents": [],
+            "agent_results": [],
+            "final_answer": None,
+        }
+
+        final_answer = ""
+        streamed_answer = ""
 
         try:
-            # Step 1: Retrieve relevant knowledge
-            results = retrieve_chunks(
-                client=client,
-                question=request.question,
-                limit=3
+            async for mode, chunk in streaming_graph.astream(
+                initial_state,
+                stream_mode=["custom", "updates"],
+            ):
+
+                # Receive progressive tokens from aggregator
+                if mode == "custom":
+
+                    token = chunk.get("token", "")
+
+                    if token:
+                        streamed_answer += token
+
+                        yield (
+                            f"data: {json.dumps({'token': token})}\n\n"
+                        )
+
+                # Capture completed graph state
+                elif mode == "updates":
+
+                    for node_update in chunk.values():
+
+                        if isinstance(node_update, dict):
+                            answer = node_update.get("final_answer")
+
+                            if answer:
+                                final_answer = answer
+
+            # Handle fallback or responses without streamed tokens
+            if not streamed_answer and final_answer:
+
+                yield (
+                    f"data: {json.dumps({'token': final_answer})}\n\n"
+                )
+
+            yield "data: [DONE]\n\n"
+
+        except Exception as error:
+
+            print(f"Streaming error: {error}")
+
+            yield (
+                f"data: {json.dumps({'error': 'AI response generation failed.'})}\n\n"
             )
-
-        finally:
-            client.close()
-
-        # Step 2: Prepare retrieved context
-        context = "\n\n".join(
-            result["text"] for result in results
-        )
-
-        messages = [
-            {
-                "role": "system",
-                "content": f"""
-You are Pranav AI, a professional portfolio assistant.
-
-Answer the visitor using the supplied knowledge context.
-
-Rules:
-- Use only information supported by the context.
-- Do not invent personal details, achievements or experience.
-- If the answer is unavailable, say so clearly.
-- Give clear, natural and professional answers.
-
-KNOWLEDGE CONTEXT:
-{context}
-"""
-            },
-            {
-                "role": "user",
-                "content": request.question
-            }
-        ]
-
-        # Step 3: Stream the answer from Groq
-        async for token in stream_response(messages):
-
-            yield f"data: {json.dumps({'token': token})}\n\n"
-
-        # Step 4: Notify frontend that generation is complete
-        yield "data: [DONE]\n\n"
 
     return StreamingResponse(
         generate(),

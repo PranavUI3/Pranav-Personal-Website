@@ -1,11 +1,16 @@
-// Input box and the button have a property called `disabled`. Comment them out when you make the final product.
-
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import ChatSidebar from "@/components/assistant/ChatSidebar";
 import ChatHeader from "@/components/assistant/ChatHeader";
 import { Bot, Send, Sparkles } from "lucide-react";
+
+type ChatMessage = {
+  role: "user" | "assistant";
+  content: string;
+};
 
 const suggestions = [
   "What have you built?",
@@ -17,12 +22,15 @@ const suggestions = [
 
 export default function AssistantPage() {
   const [message, setMessage] = useState("");
-  const [messages, setMessages] = useState<string[]>([]);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [conversationId, setConversationId] = useState<number | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState("");
 
   // Reference to the chat's scrollable area
   const chatContainerRef = useRef<HTMLDivElement>(null);
 
-  // Automatically scroll whenever messages change
+  // Automatically scroll whenever messages or loading state change
   useEffect(() => {
     const container = chatContainerRef.current;
 
@@ -32,17 +40,153 @@ export default function AssistantPage() {
         behavior: "auto",
       });
     }
-  }, [messages]);
+  }, [messages, isLoading]);
 
   // Send either typed text or a suggested question directly
-  const handleSend = (text: string = message) => {
+  const handleSend = async (text: string = message) => {
     const trimmedMessage = text.trim();
 
-    if (!trimmedMessage) return;
+    if (!trimmedMessage || isLoading) return;
 
-    setMessages((prev) => [...prev, trimmedMessage]);
     setMessage("");
+    setError("");
+    setIsLoading(true);
+
+    // Display user message and an empty assistant message
+    setMessages((prev) => [
+      ...prev,
+      { role: "user", content: trimmedMessage },
+      { role: "assistant", content: "" },
+    ]);
+
+    try {
+      const API_URL = process.env.NEXT_PUBLIC_API_URL;
+
+      if (!API_URL) {
+        throw new Error("API URL is not configured.");
+      }
+
+      let activeConversationId = conversationId;
+
+      // Create conversation if this is the first message
+      if (!activeConversationId) {
+        const conversationResponse = await fetch(
+          `${API_URL}/api/conversations`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+          }
+        );
+
+        if (!conversationResponse.ok) {
+          throw new Error("Failed to create conversation.");
+        }
+
+        const conversationData = await conversationResponse.json();
+
+        activeConversationId = conversationData.data.id;
+        setConversationId(activeConversationId);
+      }
+
+      // Connect to Express streaming endpoint
+      const response = await fetch(
+        `${API_URL}/api/conversations/${activeConversationId}/messages/stream`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "text/event-stream",
+          },
+          body: JSON.stringify({
+            content: trimmedMessage,
+          }),
+        }
+      );
+
+      if (!response.ok || !response.body) {
+        throw new Error("Failed to connect to AI streaming service.");
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+
+      let buffer = "";
+
+      // Process incoming SSE events
+      const processEvent = (event: string) => {
+        const dataLines = event
+          .split(/\r?\n/)
+          .filter((line) => line.startsWith("data:"))
+          .map((line) => line.slice(5).trim());
+
+        if (!dataLines.length) return;
+
+        const data = dataLines.join("\n");
+
+        if (data === "[DONE]") return;
+
+        const parsed = JSON.parse(data);
+
+        if (parsed.error) {
+          throw new Error(parsed.error);
+        }
+
+        if (parsed.token) {
+          setMessages((prev) => {
+            const updated = [...prev];
+            const lastMessage = updated[updated.length - 1];
+
+            if (lastMessage?.role === "assistant") {
+              updated[updated.length - 1] = {
+                ...lastMessage,
+                content: lastMessage.content + parsed.token,
+              };
+            }
+
+            return updated;
+          });
+        }
+      };
+
+      // Read the stream progressively
+      while (true) {
+        const { done, value } = await reader.read();
+
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+
+        const events = buffer.split(/\r?\n\r?\n/);
+        buffer = events.pop() ?? "";
+
+        for (const event of events) {
+          processEvent(event);
+        }
+      }
+
+      // Process any remaining buffered data
+      buffer += decoder.decode();
+
+      if (buffer.trim()) {
+        processEvent(buffer);
+      }
+
+      reader.releaseLock();
+    } catch (err) {
+      console.error("Chat streaming error:", err);
+
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Something went wrong. Please try again."
+      );
+    } finally {
+      setIsLoading(false);
+    }
   };
+
   return (
     <main className="flex h-dvh overflow-hidden bg-[#F7F8FC] text-slate-900 dark:bg-[#09090B] dark:text-white">
       {/* Sidebar */}
@@ -113,15 +257,85 @@ export default function AssistantPage() {
                 </div>
               </div>
 
-              {/* User Messages */}
+              {/* Messages */}
               <div className="mt-6 space-y-4">
-                {messages.map((msg, index) => (
-                  <div key={index} className="flex justify-end">
-                    <div className="max-w-[80%] rounded-2xl rounded-tr-sm bg-linear-to-r from-blue-500 to-purple-600 px-5 py-3 text-sm leading-6 text-white shadow-lg shadow-blue-500/10">
-                      {msg}
+                {messages.map((msg, index) => {
+                  // Hide the empty assistant bubble until the first token arrives
+                  if (msg.role === "assistant" && !msg.content) {
+                    return null;
+                  }
+
+                  return msg.role === "user" ? (
+                    <div key={index} className="flex justify-end">
+                      <div className="max-w-[80%] rounded-2xl rounded-tr-sm bg-linear-to-r from-blue-500 to-purple-600 px-5 py-3 text-sm leading-6 text-white shadow-lg shadow-blue-500/10">
+                        {msg.content}
+                      </div>
+                    </div>
+                  ) : (
+                    <div key={index} className="flex items-start gap-4">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-blue-500 to-purple-600 text-white shadow-lg shadow-purple-500/20">
+                        <Bot size={19} />
+                      </div>
+                      <div className="max-w-[80%] rounded-2xl rounded-tl-sm border border-slate-200 bg-white px-5 py-3 text-sm leading-6 text-slate-700 shadow-sm dark:border-white/10 dark:bg-[#111114] dark:text-slate-200">
+                        <div className="max-w-none text-sm leading-7">
+                          <ReactMarkdown
+                            remarkPlugins={[remarkGfm]}
+                            components={{
+                              h1: ({ children }) => (
+                                <h2 className="text-xl font-bold mb-3 mt-4">
+                                  {children}
+                                </h2>
+                              ),
+                              h2: ({ children }) => (
+                                <h2 className="text-lg font-bold mb-3 mt-4">
+                                  {children}
+                                </h2>
+                              ),
+                              h3: ({ children }) => (
+                                <h3 className="text-base font-semibold mb-2 mt-4">
+                                  {children}
+                                </h3>
+                              ),
+                              p: ({ children }) => (
+                                <p className="mb-3">{children}</p>
+                              ),
+                              ul: ({ children }) => (
+                                <ul className="list-disc pl-6 mb-3 space-y-1">
+                                  {children}
+                                </ul>
+                              ),
+                              ol: ({ children }) => (
+                                <ol className="list-decimal pl-6 mb-3 space-y-1">
+                                  {children}
+                                </ol>
+                              ),
+                              strong: ({ children }) => (
+                                <strong className="font-bold">{children}</strong>
+                              ),
+                            }}
+                          >
+                            {msg.content}
+                          </ReactMarkdown>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+
+                {isLoading && (
+                  <div className="flex items-start gap-4">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-blue-500 to-purple-600 text-white shadow-lg shadow-purple-500/20">
+                      <Bot size={19} />
+                    </div>
+                    <div className="rounded-2xl rounded-tl-sm border border-slate-200 bg-white px-5 py-3 text-sm text-slate-500 shadow-sm dark:border-white/10 dark:bg-[#111114] dark:text-slate-400">
+                      Generating response...
                     </div>
                   </div>
-                ))}
+                )}
+
+                {error && (
+                  <p className="text-center text-xs text-red-500">{error}</p>
+                )}
               </div>
             </div>
           </div>
@@ -135,15 +349,16 @@ export default function AssistantPage() {
                   <button
                     key={question}
                     type="button"
+                    disabled={isLoading}
                     onClick={() => handleSend(question)}
-                    className="rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-600 transition duration-300 hover:-translate-y-0.5 hover:border-blue-400 hover:text-blue-600 dark:border-white/10 dark:bg-[#151518] dark:text-slate-300 dark:hover:border-purple-400 dark:hover:text-purple-300"
+                    className="rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-600 transition duration-300 hover:-translate-y-0.5 hover:border-blue-400 hover:text-blue-600 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:bg-[#151518] dark:text-slate-300 dark:hover:border-purple-400 dark:hover:text-purple-300"
                   >
                     {question}
                   </button>
                 ))}
               </div>
 
-              {/* Message Input - Visual Only for This Step */}
+              {/* Message Input */}
               <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm transition focus-within:border-blue-400 focus-within:ring-4 focus-within:ring-blue-500/10 dark:border-white/10 dark:bg-[#111114]">
                 <input
                   type="text"
@@ -154,14 +369,15 @@ export default function AssistantPage() {
                       handleSend();
                     }
                   }}
+                  disabled={isLoading}
                   placeholder="Ask me anything about Pranav..."
-                  className="min-w-0 flex-1 bg-transparent px-3 py-3 text-sm text-slate-900 outline-none placeholder:text-slate-400 dark:text-white"
+                  className="min-w-0 flex-1 bg-transparent px-3 py-3 text-sm text-slate-900 outline-none placeholder:text-slate-400 disabled:opacity-50 dark:text-white"
                 />
 
                 <button
                   type="button"
                   onClick={() => handleSend()}
-                  disabled={!message.trim()}
+                  disabled={!message.trim() || isLoading}
                   aria-label="Send message"
                   className="flex h-11 w-16 items-center justify-center rounded-xl bg-linear-to-r from-blue-500 to-purple-600 text-white transition hover:scale-105 disabled:cursor-not-allowed disabled:opacity-50"
                 >
@@ -170,8 +386,7 @@ export default function AssistantPage() {
               </div>
 
               <p className="mt-3 text-center text-[11px] text-slate-400">
-                Powered by Pranav&apos;s Portfolio knowledge · AI integration
-                coming soon
+                Powered by Pranav&apos;s Portfolio knowledge
               </p>
             </div>
           </div>

@@ -7,7 +7,10 @@ from app.agents.profile_agent import profile_agent_node
 from app.agents.projects_agent import projects_agent_node
 from app.agents.learning_agent import learning_agent_node
 from app.agents.career_agent import career_agent_node
-from app.graph.aggregator import aggregator_node
+from app.graph.aggregator import (
+    aggregator_node,
+    stream_aggregator_node,
+)
 
 from app.graph.router import route_to_agents
 
@@ -21,7 +24,7 @@ def fallback_node(state: AgentState) -> dict:
     }
 
 
-def build_graph():
+def build_graph(streaming: bool = False):
     builder = StateGraph(AgentState)
 
     # Register all agent nodes
@@ -31,7 +34,9 @@ def build_graph():
     builder.add_node("learning_agent", learning_agent_node)
     builder.add_node("career_agent", career_agent_node)
     builder.add_node("fallback", fallback_node)
-    builder.add_node("aggregator", aggregator_node, defer=True)
+
+    aggregator = stream_aggregator_node if streaming else aggregator_node
+    builder.add_node("aggregator", aggregator, defer=True)
 
     # Start with Supervisor
     builder.add_edge(START, "supervisor")
@@ -58,3 +63,4 @@ def build_graph():
 
 
 graph = build_graph()
+streaming_graph = build_graph(streaming=True)

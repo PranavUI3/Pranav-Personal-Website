@@ -35,3 +35,26 @@ export const generateAIResponse = async (
 
   return result;
 };
+
+export const streamAIResponse = async (
+  data: ChatRequest,
+): Promise<Response> => {
+  if (!AI_SERVICE_URL) {
+    throw new Error("Python AI service URL is not configured");
+  }
+
+  const response = await fetch(`${AI_SERVICE_URL}/api/v1/chat/stream`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "text/event-stream",
+    },
+    body: JSON.stringify(data),
+  });
+
+  if (!response.ok || !response.body) {
+    throw new Error(`Python AI streaming error: ${response.status}`);
+  }
+
+  return response;
+};
