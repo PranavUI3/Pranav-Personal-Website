@@ -11,20 +11,16 @@ async def career_agent_node(state: AgentState) -> dict:
 
     # Use a career-focused retrieval query
     retrieval_question = (
-        "Pranav's career direction, professional goals, "
-        "target internship roles, and career interests."
-    )
-
+    f"{question}\n"
+    "Retrieve relevant information about Pranav's education, "
+    "academic status, technical skills, technologies, "
+    "frameworks, career direction, internship interests, "
+    "professional goals, and internship experience.")
+    
     client = get_qdrant_client()
 
-    try:
-        retrieved_chunks = retrieve_chunks(
-            client=client,
-            question=retrieval_question,
-            limit=3
-        )
-    finally:
-        client.close()
+    try:retrieved_chunks = retrieve_chunks(client=client,question=retrieval_question,limit=6)
+    finally:client.close()
 
     context = "\n\n".join(
         chunk["text"]
