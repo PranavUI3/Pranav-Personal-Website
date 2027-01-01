@@ -1,66 +1,46 @@
-import shutil
-from pathlib import Path
-from qdrant_client import QdrantClient, models
+"""
+Non-destructive connectivity and pgvector extension check (replaces the old isolated Qdrant test).
+"""
 
-TEST_PATH = Path("storage/qdrant_isolated")
-COLLECTION_NAME = "test_collection"
+from app.rag.collection_manager import FULL_TABLE_NAME, get_collection_info
+from app.rag.vector_store import close_connection_pool, get_db_connection
 
-# Clean isolated test storage
-shutil.rmtree(TEST_PATH, ignore_errors=True)
 
-client = QdrantClient(path=str(TEST_PATH))
+def main():
+    try:
+        with get_db_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT current_database(), version();")
+                db_name, pg_version = cur.fetchone()
+                print("Database:", db_name)
+                print("PostgreSQL:", pg_version)
 
-try:
-    # Create collection
-    client.create_collection(
-        collection_name=COLLECTION_NAME,
-        vectors_config=models.VectorParams(
-            size=4,
-            distance=models.Distance.COSINE
-        )
-    )
+                cur.execute(
+                    "SELECT extversion FROM pg_extension WHERE extname = 'vector';"
+                )
+                ext_row = cur.fetchone()
+                print("pgvector extension:", ext_row[0] if ext_row else "NOT INSTALLED")
 
-    # Insert test point
-    client.upsert(
-        collection_name=COLLECTION_NAME,
-        points=[
-            models.PointStruct(
-                id=1,
-                vector=[0.1, 0.2, 0.3, 0.4],
-                payload={"test": "data"}
-            )
-        ]
-    )
+                cur.execute(
+                    """
+                    SELECT EXISTS (
+                        SELECT 1
+                        FROM information_schema.schemata
+                        WHERE schema_name = 'rag'
+                    );
+                    """
+                )
+                rag_exists = cur.fetchone()[0]
+                print("rag schema exists:", rag_exists)
 
-    print(
-        "Before clearing:",
-        client.get_collection(COLLECTION_NAME).points_count
-    )
+        info = get_collection_info()
+        if info:
+            print(f"{FULL_TABLE_NAME} row count:", info["points_count"])
+        else:
+            print(f"{FULL_TABLE_NAME} does not exist yet.")
+    finally:
+        close_connection_pool()
 
-    # Delete all points without deleting the collection
-    client.delete(
-        collection_name=COLLECTION_NAME,
-        points_selector=models.FilterSelector(
-            filter=models.Filter()
-        )
-    )
 
-    print(
-        "After clearing:",
-        client.get_collection(COLLECTION_NAME).points_count
-    )
-
-finally:
-    client.close()
-
-# Reopen and verify persistence
-client = QdrantClient(path=str(TEST_PATH))
-
-try:
-    print(
-        "After reopening:",
-        client.get_collection(COLLECTION_NAME).points_count
-    )
-
-finally:
-    client.close()
+if __name__ == "__main__":
+    main()

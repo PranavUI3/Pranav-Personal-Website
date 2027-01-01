@@ -1,27 +1,29 @@
-from app.rag.vector_store import get_qdrant_client
-from app.rag.collection_manager import create_collection, COLLECTION_NAME
+from app.rag.collection_manager import (
+    FULL_TABLE_NAME,
+    clear_collection,
+    create_collection,
+    get_collection_info,
+)
+from app.rag.vector_store import close_connection_pool
 
-# 1. Delete collection
-client = get_qdrant_client()
 
-if client.collection_exists(COLLECTION_NAME):
-    client.delete_collection(COLLECTION_NAME)
+def main():
+    try:
+        # 1. Ensure extension, rag schema, and knowledge_chunks table exist
+        create_collection()
+        before = get_collection_info()
+        print("Before clearing:", before["points_count"] if before else 0)
 
-print("After deletion:", client.collection_exists(COLLECTION_NAME))
-client.close()
+        # 2. Clear all rows without dropping the table
+        deleted = clear_collection()
+        print(f"Deleted rows from '{FULL_TABLE_NAME}':", deleted)
 
-# 2. Reopen storage and create collection
-client = get_qdrant_client()
-create_collection(client)
-client.close()
+        # 3. Verify table persists and is empty
+        after = get_collection_info()
+        print("After clearing:", after["points_count"] if after else None)
+    finally:
+        close_connection_pool()
 
-# 3. Reopen again and verify
-client = get_qdrant_client()
 
-try:
-    print("After reopening:", client.collection_exists(COLLECTION_NAME))
-
-    info = client.get_collection(COLLECTION_NAME)
-    print("Points after reopening:", info.points_count)
-finally:
-    client.close()
+if __name__ == "__main__":
+    main()

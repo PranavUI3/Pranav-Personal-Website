@@ -1,6 +1,5 @@
 from app.graph.state import AgentState
 from app.llm.groq_client import generate_response
-from app.rag.vector_store import get_qdrant_client
 from app.rag.retriever import retrieve_chunks
 
 
@@ -8,16 +7,10 @@ async def projects_agent_node(state: AgentState) -> dict:
 
     question = state["question"]
 
-    client = get_qdrant_client()
-
-    try:
-        retrieved_chunks = retrieve_chunks(
-            client=client,
-            question=question,
-            limit=3
-        )
-    finally:
-        client.close()
+    retrieved_chunks = retrieve_chunks(
+        question=question,
+        limit=3,
+    )
 
     context = "\n\n".join(
     chunk["text"]

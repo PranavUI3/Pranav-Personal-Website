@@ -1,24 +1,63 @@
-from qdrant_client import QdrantClient, models
 
+import psycopg
+from pgvector import Vector
+
+from app.rag.collection_manager import FULL_TABLE_NAME, VECTOR_SIZE
 from app.rag.embedding_service import generate_embeddings
-from app.rag.collection_manager import COLLECTION_NAME
+from app.rag.vector_store import ensure_vector_type, get_db_connection
+
+SECTION_QUERY_SQL = f"""
+SELECT
+    id,
+    text,
+    metadata,
+    1 - (embedding <=> %s::vector) AS score
+FROM {FULL_TABLE_NAME}
+WHERE section = %s
+ORDER BY embedding <=> %s::vector ASC
+LIMIT %s;
+"""
+
+GENERAL_QUERY_SQL = f"""
+SELECT
+    id,
+    text,
+    metadata,
+    1 - (embedding <=> %s::vector) AS score
+FROM {FULL_TABLE_NAME}
+ORDER BY embedding <=> %s::vector ASC
+LIMIT %s;
+"""
 
 
 def detect_sections(question: str) -> list[str]:
     question_lower = question.lower()
 
     section_keywords = {
-        "TerraTrends": ["terratrends", "terra trends"],
-        "Inkloom AI": ["inkloom", "inkloom ai"],
-        "Flyvora / Airfare Price Index": [
-            "flyvora",
-            "airfare price index"
-        ],
-        "Pranav AI — Personal Portfolio Intelligence Assistant": [
+        "4. Projects": [
             "pranav ai",
             "portfolio chatbot",
-            "portfolio assistant"
-        ]
+            "portfolio assistant",
+        ],
+        "4.2 Inkloom AI — CodeNexus 2026 Team Project": [
+            "inkloom",
+        ],
+        "4.3 TerraTrends — Earth and Climate Analytics": [
+            "terratrends",
+            "terra trends",
+        ],
+        "4.4 Flyvora — Airfare Price Index": [
+            "flyvora",
+            "airfare price index",
+        ],
+        "1. Personal Node.js implementation": [
+            "flyvora",
+            "airfare price index",
+        ],
+        "2. Collaborative Python implementation": [
+            "flyvora",
+            "airfare price index",
+        ],
     }
 
     matched_sections = []
@@ -31,10 +70,10 @@ def detect_sections(question: str) -> list[str]:
 
 
 def retrieve_chunks(
-    client: QdrantClient,
     question: str,
     limit: int = 3,
-    min_score: float = 0.45
+    min_score: float = 0.45,
+    conn: psycopg.Connection | None = None,
 ) -> list[dict]:
 
     if not question.strip():
@@ -42,79 +81,92 @@ def retrieve_chunks(
 
     query_embedding = generate_embeddings([question])[0]
 
-    target_sections = detect_sections(question)
-
-    retrieved_chunks = []
-    seen_ids = set()
-
-    # Retrieve separately from every matching section
-    if target_sections:
-
-        for section in target_sections:
-
-            section_min_score = min_score
-
-            if section == "Flyvora / Airfare Price Index":
-                section_min_score = 0.30
-
-            results = client.query_points(
-                collection_name=COLLECTION_NAME,
-                query=query_embedding,
-                query_filter=models.Filter(
-                    must=[
-                        models.FieldCondition(
-                            key="section",
-                            match=models.MatchValue(value=section)
-                        )
-                    ]
-                ),
-                limit=limit,
-                with_payload=True
-            )
-
-            for point in results.points:
-
-                if point.score < section_min_score:
-                    continue
-
-                if point.id in seen_ids:
-                    continue
-
-                seen_ids.add(point.id)
-
-                retrieved_chunks.append({
-                    "text": point.payload.get("text", ""),
-                    "metadata": {
-                        key: value
-                        for key, value in point.payload.items()
-                        if key != "text"
-                    },
-                    "score": point.score
-                })
-
-    # General questions: retrieve without section filtering
-    else:
-
-        results = client.query_points(
-            collection_name=COLLECTION_NAME,
-            query=query_embedding,
-            limit=limit,
-            with_payload=True
+    if len(query_embedding) != VECTOR_SIZE:
+        raise ValueError(
+            f"Expected {VECTOR_SIZE}-dimensional query embedding, "
+            f"got {len(query_embedding)}."
         )
 
-        for point in results.points:
+    query_vector = Vector(query_embedding)
+    target_sections = detect_sections(question)
 
-            if point.score < min_score:
-                continue
+    def _query(active_conn: psycopg.Connection) -> list[dict]:
+        ensure_vector_type(active_conn)
 
-            retrieved_chunks.append({
-                "text": point.payload.get("text", ""),
-                "metadata": {
-                    key: value
-                    for key, value in point.payload.items()
-                    if key != "text"
-                },
-                "score": point.score
-            })
+        retrieved_chunks = []
+        seen_ids = set()
 
-    return retrieved_chunks
+        with active_conn.cursor() as cur:
+
+            if target_sections:
+                for section in target_sections:
+
+                    section_min_score = min_score
+
+                    # Apply a lower threshold to Flyvora-related questions.
+                    if any(
+                        keyword in question.lower()
+                        for keyword in ["flyvora", "airfare price index"]
+                    ):
+                        section_min_score = 0.30
+
+                    cur.execute(
+                        SECTION_QUERY_SQL,
+                        (query_vector, section, query_vector, limit),
+                    )
+
+                    rows = cur.fetchall()
+
+                    for point_id, text, metadata, score in rows:
+                        score_value = float(score)
+
+                        if score_value < section_min_score:
+                            continue
+
+                        if point_id in seen_ids:
+                            continue
+
+                        seen_ids.add(point_id)
+
+                        retrieved_chunks.append({
+                            "text": text or "",
+                            "metadata": (
+                                metadata if isinstance(metadata, dict) else {}
+                            ),
+                            "score": score_value,
+                        })
+
+            else:
+                cur.execute(
+                    GENERAL_QUERY_SQL,
+                    (query_vector, query_vector, limit),
+                )
+
+                rows = cur.fetchall()
+
+                for point_id, text, metadata, score in rows:
+                    score_value = float(score)
+
+                    if score_value < min_score:
+                        continue
+
+                    if point_id in seen_ids:
+                        continue
+
+                    seen_ids.add(point_id)
+
+                    retrieved_chunks.append({
+                        "text": text or "",
+                        "metadata": (
+                            metadata if isinstance(metadata, dict) else {}
+                        ),
+                        "score": score_value,
+                    })
+
+        return retrieved_chunks
+
+    if conn is not None:
+        return _query(conn)
+
+    with get_db_connection() as pooled_conn:
+        return _query(pooled_conn)

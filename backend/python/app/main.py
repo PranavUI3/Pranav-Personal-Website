@@ -4,6 +4,7 @@ from fastapi import FastAPI
 
 from app.api.chat import router as chat_router
 from app.rag.embedding_service import get_embedding_model
+from app.rag.vector_store import close_connection_pool
 
 
 @asynccontextmanager
@@ -17,6 +18,7 @@ async def lifespan(app: FastAPI):
 
     yield
 
+    close_connection_pool()
     print("Pranav AI is shutting down...")
 
 

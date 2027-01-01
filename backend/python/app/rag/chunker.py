@@ -3,7 +3,7 @@ import tiktoken
 
 # Recognize major sections and individual project headings.
 SECTION_PATTERNS = [
-    r"^\s*\d+\.\s+.+$",
+    r"^\s*\d+(?:\.\d+)*\.?\s+.+$",
     r"^\s*Pranav AI\s*[—–-].*$",
     r"^\s*Inkloom AI\s*$",
     r"^\s*TerraTrends\s*$",

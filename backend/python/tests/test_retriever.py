@@ -1,6 +1,5 @@
-from app.rag.vector_store import get_qdrant_client
 from app.rag.retriever import retrieve_chunks
-
+from app.rag.vector_store import close_connection_pool
 
 questions = [
     "What is TerraTrends and what technologies does it use?",
@@ -10,16 +9,13 @@ questions = [
 
 
 def main():
-    client = get_qdrant_client()
-
     try:
         for question in questions:
             print(f"\nQuestion: {question}")
 
             chunks = retrieve_chunks(
-                client=client,
                 question=question,
-                limit=3
+                limit=3,
             )
 
             for index, chunk in enumerate(chunks, start=1):
@@ -32,9 +28,8 @@ def main():
                 print("No relevant chunks found.")
 
     finally:
-        client.close()
+        close_connection_pool()
 
 
 if __name__ == "__main__":
     main()
-    

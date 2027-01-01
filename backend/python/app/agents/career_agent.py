@@ -1,7 +1,6 @@
 
 from app.graph.state import AgentState
 from app.llm.groq_client import generate_response
-from app.rag.vector_store import get_qdrant_client
 from app.rag.retriever import retrieve_chunks
 
 
@@ -16,11 +15,11 @@ async def career_agent_node(state: AgentState) -> dict:
     "academic status, technical skills, technologies, "
     "frameworks, career direction, internship interests, "
     "professional goals, and internship experience.")
-    
-    client = get_qdrant_client()
 
-    try:retrieved_chunks = retrieve_chunks(client=client,question=retrieval_question,limit=6)
-    finally:client.close()
+    retrieved_chunks = retrieve_chunks(
+        question=retrieval_question,
+        limit=6,
+    )
 
     context = "\n\n".join(
         chunk["text"]

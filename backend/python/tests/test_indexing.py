@@ -1,14 +1,13 @@
-
 from pathlib import Path
 
-from app.rag.ingestion import ingest_pdf
-from app.rag.vector_store import get_qdrant_client
 from app.rag.collection_manager import (
+    FULL_TABLE_NAME,
+    get_collection_info,
     recreate_collection,
-    COLLECTION_NAME,
 )
 from app.rag.indexer import index_chunks
-
+from app.rag.ingestion import ingest_pdf
+from app.rag.vector_store import close_connection_pool, get_db_connection
 
 BASE_DIR = Path(__file__).resolve().parents[1]
 PDF_PATH = BASE_DIR / "knowledge_base" / "Pranav-Knowledge-Base.pdf"
@@ -18,53 +17,56 @@ def main():
     # Step 1: Process PDF
     result = ingest_pdf(str(PDF_PATH))
 
-    # Step 2: Connect to Qdrant
-    client = get_qdrant_client()
-
     try:
-        # Step 3: Recreate collection
-        recreate_collection(client)
+        # Step 2: Ensure rag.knowledge_chunks exists and clear previous rows
+        recreate_collection()
 
-        info = client.get_collection(COLLECTION_NAME)
+        info = get_collection_info()
         print(
-            "\nPoints immediately after recreation:",
-            info.points_count
+            "\nRows immediately after reset:",
+            info["points_count"] if info else 0,
         )
 
-        # Step 4: Index new chunks
-        indexed_count = index_chunks(
-            client=client,
-            chunks=result["chunks"]
-        )
+        # Step 3: Index new chunks into PostgreSQL with pgvector
+        indexed_count = index_chunks(chunks=result["chunks"])
 
         print("\nINDEXING RESULT")
         print("Document version:", result["document_metadata"]["document_version"])
         print("Total chunks:", result["total_chunks"])
-        print("Indexed points:", indexed_count)
+        print("Indexed rows:", indexed_count)
 
-        # Step 5: Verify final collection
-        info = client.get_collection(COLLECTION_NAME)
+        # Step 4: Verify final table state
+        info = get_collection_info()
 
-        points, _ = client.scroll(
-            collection_name=COLLECTION_NAME,
-            limit=100,
-            with_payload=True,
-            with_vectors=False
-        )
+        with get_db_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    f"""
+                    SELECT id, section, page_number, chunk_id
+                    FROM {FULL_TABLE_NAME}
+                    ORDER BY page_number ASC, section_index ASC, chunk_index ASC
+                    LIMIT 100;
+                    """
+                )
+                rows = cur.fetchall()
 
         print("\nFINAL VERIFICATION")
-        print("Qdrant points count:", info.points_count)
-        print("Retrieved points:", len(points))
+        print("PostgreSQL row count:", info["points_count"] if info else 0)
+        print("Retrieved rows:", len(rows))
 
-        for point in points:
+        for point_id, section, page_number, chunk_id in rows:
             print(
-                point.id,
-                "| Section:", point.payload.get("section"),
-                "| Page:", point.payload.get("page_number")
+                point_id,
+                "| Section:",
+                section,
+                "| Page:",
+                page_number,
+                "| Chunk ID:",
+                chunk_id,
             )
 
     finally:
-        client.close()
+        close_connection_pool()
 
 
 if __name__ == "__main__":

@@ -1,30 +1,46 @@
-from app.rag.vector_store import get_qdrant_client
-from app.rag.collection_manager import COLLECTION_NAME
+from app.rag.collection_manager import FULL_TABLE_NAME, get_collection_info
+from app.rag.vector_store import close_connection_pool, get_db_connection
 
-client = get_qdrant_client()
 
-try:
-    info = client.get_collection(COLLECTION_NAME)
+def main():
+    try:
+        info = get_collection_info()
 
-    points, offset = client.scroll(
-        collection_name=COLLECTION_NAME,
-        limit=100,
-        with_payload=True,
-        with_vectors=False
-    )
+        if info is None:
+            print(f"Table '{FULL_TABLE_NAME}' does not exist.")
+            return
 
-    print("Collection count:", info.points_count)
-    print("Retrieved count:", len(points))
-    print("Next offset:", offset)
+        with get_db_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    f"""
+                    SELECT id, section, chunk_id, page_number
+                    FROM {FULL_TABLE_NAME}
+                    ORDER BY page_number ASC, section_index ASC, chunk_index ASC
+                    LIMIT 100;
+                    """
+                )
+                rows = cur.fetchall()
 
-    for point in points:
-        print(
-            point.id,
-            "|",
-            point.payload.get("section"),
-            "|",
-            point.payload.get("chunk_id")
-        )
+        print("Table:", info["full_table_name"])
+        print("Vector dimensions:", info["vector_size"])
+        print("Row count:", info["points_count"])
+        print("Retrieved count:", len(rows))
 
-finally:
-    client.close()
+        for point_id, section, chunk_id, page_number in rows:
+            print(
+                point_id,
+                "|",
+                section,
+                "|",
+                chunk_id,
+                "| Page:",
+                page_number,
+            )
+
+    finally:
+        close_connection_pool()
+
+
+if __name__ == "__main__":
+    main()

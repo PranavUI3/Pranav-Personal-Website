@@ -41,7 +41,7 @@ export const createMessage = async (req: Request, res: Response) => {
       return;
     }
 
-    // 4. Save user's message in MySQL
+    // 4. Save user's message in PostgreSQL
     const userMessage = await prisma.message.create({
       data: {
         conversationId,
@@ -71,7 +71,7 @@ export const createMessage = async (req: Request, res: Response) => {
       return;
     }
 
-    // 6. Save assistant's response in MySQL
+    // 6. Save assistant's response in PostgreSQL
     const assistantMessage = await prisma.message.create({
       data: {
         conversationId,

@@ -1,44 +1,99 @@
-from qdrant_client import QdrantClient, models
 import uuid
 
+import psycopg
+from pgvector import Vector
+from psycopg.types.json import Jsonb
+
+from app.rag.collection_manager import FULL_TABLE_NAME, VECTOR_SIZE
 from app.rag.embedding_service import generate_embeddings
-from app.rag.collection_manager import COLLECTION_NAME
+from app.rag.vector_store import ensure_vector_type, get_db_connection
+
+UPSERT_SQL = f"""
+INSERT INTO {FULL_TABLE_NAME} (
+    id,
+    chunk_id,
+    text,
+    section,
+    document_name,
+    page_number,
+    section_index,
+    chunk_index,
+    document_version,
+    last_updated,
+    source_type,
+    content_hash,
+    metadata,
+    embedding
+)
+VALUES (
+    %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s
+)
+ON CONFLICT (chunk_id) DO UPDATE SET
+    id = EXCLUDED.id,
+    text = EXCLUDED.text,
+    section = EXCLUDED.section,
+    document_name = EXCLUDED.document_name,
+    page_number = EXCLUDED.page_number,
+    section_index = EXCLUDED.section_index,
+    chunk_index = EXCLUDED.chunk_index,
+    document_version = EXCLUDED.document_version,
+    last_updated = EXCLUDED.last_updated,
+    source_type = EXCLUDED.source_type,
+    content_hash = EXCLUDED.content_hash,
+    metadata = EXCLUDED.metadata,
+    embedding = EXCLUDED.embedding;
+"""
 
 
 def index_chunks(
-    client: QdrantClient,
-    chunks: list[dict]
+    chunks: list[dict],
+    conn: psycopg.Connection | None = None,
 ) -> int:
-
     if not chunks:
         return 0
 
-    # Extract text from chunks
     texts = [chunk["text"] for chunk in chunks]
-
-    # Generate vector embeddings
     embeddings = generate_embeddings(texts)
 
-    # Prepare Qdrant points
-    points = []
+    rows = []
 
     for chunk, embedding in zip(chunks, embeddings):
+        if len(embedding) != VECTOR_SIZE:
+            raise ValueError(
+                f"Expected {VECTOR_SIZE}-dimensional embedding, got {len(embedding)}."
+            )
 
-        points.append(
-            models.PointStruct(
-                id=str(uuid.uuid5(uuid.NAMESPACE_DNS, chunk["chunk_id"])),
-                vector=embedding,
-                payload={
-                    "text": chunk["text"],
-                    **chunk["metadata"]
-                }
+        chunk_id = chunk["chunk_id"]
+        metadata = chunk.get("metadata", {})
+        point_id = uuid.uuid5(uuid.NAMESPACE_DNS, chunk_id)
+
+        rows.append(
+            (
+                point_id,
+                chunk_id,
+                chunk["text"],
+                metadata.get("section"),
+                metadata.get("document_name"),
+                metadata.get("page_number"),
+                metadata.get("section_index"),
+                metadata.get("chunk_index"),
+                metadata.get("document_version"),
+                metadata.get("last_updated"),
+                metadata.get("source_type"),
+                metadata.get("content_hash"),
+                Jsonb(metadata),
+                Vector(embedding),
             )
         )
 
-    # Insert points into Qdrant
-    client.upsert(
-        collection_name=COLLECTION_NAME,
-        points=points
-    )
+    def _upsert(active_conn: psycopg.Connection) -> int:
+        ensure_vector_type(active_conn)
+        with active_conn.cursor() as cur:
+            cur.executemany(UPSERT_SQL, rows)
+        return len(rows)
 
-    return len(points)
+    if conn is not None:
+        return _upsert(conn)
+
+    with get_db_connection() as pooled_conn:
+        return _upsert(pooled_conn)
