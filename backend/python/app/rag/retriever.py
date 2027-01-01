@@ -1,4 +1,3 @@
-
 import psycopg
 from pgvector import Vector
 
@@ -6,14 +5,48 @@ from app.rag.collection_manager import FULL_TABLE_NAME, VECTOR_SIZE
 from app.rag.embedding_service import generate_embeddings
 from app.rag.vector_store import ensure_vector_type, get_db_connection
 
-SECTION_QUERY_SQL = f"""
+DEFAULT_MIN_SCORE = 0.45
+
+# Project-aware metadata matchers avoid hardcoding brittle full PDF heading titles.
+# Matching checks both `section` and `metadata->>'parent_section'` case-insensitively.
+PROJECT_CONFIGS = [
+    {
+        "key": "pranav_ai",
+        "keywords": ("pranav ai", "portfolio chatbot", "portfolio assistant"),
+        "patterns": ("%pranav ai%",),
+        "min_score": DEFAULT_MIN_SCORE,
+    },
+    {
+        "key": "inkloom_ai",
+        "keywords": ("inkloom", "inkloom ai"),
+        "patterns": ("%inkloom%",),
+        "min_score": DEFAULT_MIN_SCORE,
+    },
+    {
+        "key": "terratrends",
+        "keywords": ("terratrends", "terra trends"),
+        "patterns": ("%terratrends%", "%terra trends%"),
+        "min_score": DEFAULT_MIN_SCORE,
+    },
+    {
+        "key": "flyvora",
+        "keywords": ("flyvora", "airfare price index"),
+        "patterns": ("%flyvora%", "%airfare price index%"),
+        "min_score": 0.30,
+    },
+]
+
+PROJECT_QUERY_SQL = f"""
 SELECT
     id,
     text,
     metadata,
     1 - (embedding <=> %s::vector) AS score
 FROM {FULL_TABLE_NAME}
-WHERE section = %s
+WHERE (
+    COALESCE(section, '') ILIKE ANY(%s)
+    OR COALESCE(metadata->>'parent_section', '') ILIKE ANY(%s)
+)
 ORDER BY embedding <=> %s::vector ASC
 LIMIT %s;
 """
@@ -30,52 +63,65 @@ LIMIT %s;
 """
 
 
-def detect_sections(question: str) -> list[str]:
+def detect_projects(question: str) -> list[dict]:
+    """
+    Return matching project retrieval configs for a question.
+    """
     question_lower = question.lower()
+    return [
+        config
+        for config in PROJECT_CONFIGS
+        if any(keyword in question_lower for keyword in config["keywords"])
+    ]
 
-    section_keywords = {
-        "4. Projects": [
-            "pranav ai",
-            "portfolio chatbot",
-            "portfolio assistant",
-        ],
-        "4.2 Inkloom AI — CodeNexus 2026 Team Project": [
-            "inkloom",
-        ],
-        "4.3 TerraTrends — Earth and Climate Analytics": [
-            "terratrends",
-            "terra trends",
-        ],
-        "4.4 Flyvora — Airfare Price Index": [
-            "flyvora",
-            "airfare price index",
-        ],
-        "1. Personal Node.js implementation": [
-            "flyvora",
-            "airfare price index",
-        ],
-        "2. Collaborative Python implementation": [
-            "flyvora",
-            "airfare price index",
-        ],
-    }
 
-    matched_sections = []
+def detect_sections(question: str) -> list[str]:
+    """
+    Return canonical project keys matched in the question.
+    """
+    return [config["key"] for config in detect_projects(question)]
 
-    for section, keywords in section_keywords.items():
-        if any(keyword in question_lower for keyword in keywords):
-            matched_sections.append(section)
 
-    return matched_sections
+def _append_results(
+    rows: list[tuple],
+    min_score: float,
+    seen_ids: set,
+    target: list[dict],
+) -> None:
+    for point_id, text, metadata, score in rows:
+        score_value = float(score)
+
+        if score_value < min_score:
+            continue
+
+        if point_id in seen_ids:
+            continue
+
+        seen_ids.add(point_id)
+
+        target.append({
+            "text": text or "",
+            "metadata": metadata if isinstance(metadata, dict) else {},
+            "score": score_value,
+        })
 
 
 def retrieve_chunks(
     question: str,
     limit: int = 3,
-    min_score: float = 0.45,
+    min_score: float = DEFAULT_MIN_SCORE,
+    max_results: int | None = None,
     conn: psycopg.Connection | None = None,
 ) -> list[dict]:
+    """
+    Retrieve relevant chunks from rag.knowledge_chunks using pgvector cosine distance.
 
+    When a question references one or more known projects, retrieval scopes to each
+    project's section and parent_section metadata using ILIKE patterns so subsection
+    children (such as Flyvora's two implementations) remain included without leaking
+    unrelated projects. Combined results are deduplicated, ranked by similarity score
+    descending, and capped by `max_results`.
+    """
     if not question.strip():
         return []
 
@@ -88,82 +134,47 @@ def retrieve_chunks(
         )
 
     query_vector = Vector(query_embedding)
-    target_sections = detect_sections(question)
+    matched_projects = detect_projects(question)
+
+    if max_results is not None:
+        effective_max_results = max_results
+    elif matched_projects:
+        effective_max_results = limit * len(matched_projects)
+    else:
+        effective_max_results = limit
 
     def _query(active_conn: psycopg.Connection) -> list[dict]:
         ensure_vector_type(active_conn)
 
-        retrieved_chunks = []
-        seen_ids = set()
+        retrieved_chunks: list[dict] = []
+        seen_ids: set = set()
 
         with active_conn.cursor() as cur:
-
-            if target_sections:
-                for section in target_sections:
-
-                    section_min_score = min_score
-
-                    # Apply a lower threshold to Flyvora-related questions.
-                    if any(
-                        keyword in question.lower()
-                        for keyword in ["flyvora", "airfare price index"]
-                    ):
-                        section_min_score = 0.30
-
-                    cur.execute(
-                        SECTION_QUERY_SQL,
-                        (query_vector, section, query_vector, limit),
+            if matched_projects:
+                for project in matched_projects:
+                    patterns = list(project["patterns"])
+                    effective_min_score = (
+                        project["min_score"]
+                        if min_score == DEFAULT_MIN_SCORE
+                        else min_score
                     )
 
+                    cur.execute(
+                        PROJECT_QUERY_SQL,
+                        (query_vector, patterns, patterns, query_vector, limit),
+                    )
                     rows = cur.fetchall()
-
-                    for point_id, text, metadata, score in rows:
-                        score_value = float(score)
-
-                        if score_value < section_min_score:
-                            continue
-
-                        if point_id in seen_ids:
-                            continue
-
-                        seen_ids.add(point_id)
-
-                        retrieved_chunks.append({
-                            "text": text or "",
-                            "metadata": (
-                                metadata if isinstance(metadata, dict) else {}
-                            ),
-                            "score": score_value,
-                        })
-
+                    _append_results(rows, effective_min_score, seen_ids, retrieved_chunks)
             else:
                 cur.execute(
                     GENERAL_QUERY_SQL,
                     (query_vector, query_vector, limit),
                 )
-
                 rows = cur.fetchall()
+                _append_results(rows, min_score, seen_ids, retrieved_chunks)
 
-                for point_id, text, metadata, score in rows:
-                    score_value = float(score)
-
-                    if score_value < min_score:
-                        continue
-
-                    if point_id in seen_ids:
-                        continue
-
-                    seen_ids.add(point_id)
-
-                    retrieved_chunks.append({
-                        "text": text or "",
-                        "metadata": (
-                            metadata if isinstance(metadata, dict) else {}
-                        ),
-                        "score": score_value,
-                    })
-
-        return retrieved_chunks
+        retrieved_chunks.sort(key=lambda item: item["score"], reverse=True)
+        return retrieved_chunks[:effective_max_results]
 
     if conn is not None:
         return _query(conn)

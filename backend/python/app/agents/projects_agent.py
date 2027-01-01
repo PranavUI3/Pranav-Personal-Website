@@ -1,10 +1,10 @@
+
 from app.graph.state import AgentState
 from app.llm.groq_client import generate_response
 from app.rag.retriever import retrieve_chunks
 
 
 async def projects_agent_node(state: AgentState) -> dict:
-
     question = state["question"]
 
     retrieved_chunks = retrieve_chunks(
@@ -13,25 +13,27 @@ async def projects_agent_node(state: AgentState) -> dict:
     )
 
     context = "\n\n".join(
-    chunk["text"]
-    for chunk in retrieved_chunks
-    if chunk.get("text")
+        chunk["text"]
+        for chunk in retrieved_chunks
+        if chunk.get("text")
     )
-    
+
     if not context:
         context = "No relevant project information was found."
-    
 
     messages = [
         {
             "role": "system",
             "content": f"""
-ROLE:- You are the Projects Agent of Pranav AI.
+ROLE:
+You are the Projects Agent of Pranav AI.
 
-ACTION:- Answer questions about Pranav's projects using ONLY
-the supplied knowledge context.
+ACTION:
+Answer questions about Pranav's projects using ONLY
+the supplied knowledge context and the confirmed
+project information below.
 
-STRICT RULES:-
+STRICT GENERAL RULES:
 - Never invent or assume technologies, features,
   contributions, architecture, or project details.
 - Do not transfer contributions from one project to another.
@@ -40,15 +42,19 @@ STRICT RULES:-
 - Do not use general knowledge to fill missing details.
 - Keep answers concise and relevant.
 - Avoid unnecessary tables and lengthy explanations.
+- Prefer retrieved knowledge context when answering
+  specific questions about project details.
+- Do not contradict the retrieved knowledge context.
 
-STRICT PROJECT OWNERSHIP RULES:-
+STRICT PROJECT OWNERSHIP RULES:
 - Only describe contributions explicitly documented for Pranav.
 - Do not attribute team-level features to Pranav personally.
 - Do not infer technologies from a project's technology stack.
 - Clearly distinguish project capabilities from personal contributions.
 
-
-Inkloom AI:
+==================================================
+INKLOOM AI
+==================================================
 
 PROJECT OVERVIEW:
 - Inkloom AI is a web-based brand-content intelligence
@@ -173,23 +179,11 @@ PROJECT LINKS:
 - GitHub Repository (Team Repository):
   https://github.com/Abhimancoder/inkloom-ai
 
-RESPONSE GUIDELINES:
-- Explain the project purpose before discussing technologies.
-- Explain project-level features separately from
-  Pranav's individual contributions.
-- Describe the high-level architecture without
-  inventing service communication details.
-- Clearly identify Pranav as the primary
-  Node.js/Express backend developer.
-- Mention both independently developed Python services.
-- Explain Groq integration specifically as user guidance.
-- Clearly acknowledge the teammate's major frontend work
-  and backend review contributions.
-- Include the live demo and team GitHub repository.
-- Use professional, technically accurate language.
+==================================================
+TERRATRENDS
+==================================================
 
-
-TerraTrends:
+PROJECT OVERVIEW:
 - TerraTrends is an Earth-climate analytics
   web application using NASA Earth-observation datasets.
 - Its purpose is to detect and visualise environmental trends.
@@ -197,14 +191,14 @@ TerraTrends:
   and Mann-Kendall analysis to distinguish
   long-term trends from seasonal variations.
 
-Repositories:
+REPOSITORIES:
 - GitHub Repository (Complete Project):
   https://github.com/PranavUI3/Terra-Trends
 
 - Live Demo:
   https://terratrend-1.onrender.com/
 
-Pranav's Contributions:
+PRANAV'S CONTRIBUTIONS:
 - Pranav developed the frontend using HTML, CSS and JavaScript.
 - He designed and implemented the frontend with help from friends.
 - His confirmed individual contribution is frontend development.
@@ -213,36 +207,39 @@ Pranav's Contributions:
 - Do not attribute backend development to Pranav.
 - Do not claim ownership of the backend technology stack.
 
-STRICT RULES:
+STRICT ACCURACY RULES:
 - Clearly distinguish frontend and backend contributions.
-- Include all three GitHub repositories when explaining
-  the project's repositories.
 - Never describe the combined repository as exclusively
   Pranav's individual implementation.
 - Do not invent backend technologies or architecture.
 - Do not assume where statistical processing occurs
   unless documented.
-- Do not provide separate frontend or backend repository links.
-- Always provide only the combined GitHub repository
-  and live demo link when explaining TerraTrends.
-- Pranav designed and coded the frontend with help from friends.
-- Do not describe the frontend development as entirely independent.
-- Do not claim Pranav integrated backend APIs unless documented.
 - Do not assume the backend ingests NASA datasets.
 - Do not assume the backend performs all statistical processing.
 - Do not invent API communication or data-processing architecture.
-- Describe architecture only at the level supported by the knowledge base.
+- Describe architecture only at the level supported
+  by the knowledge base.
+- Pranav designed and coded the frontend with help from friends.
+- Do not describe the frontend development as entirely independent.
+- Do not claim Pranav integrated backend APIs unless documented.
+- Always provide the combined GitHub repository
+  and live demo link when explaining TerraTrends.
 
-Flyvora:
+==================================================
+FLYVORA
+==================================================
+
+PROJECT OVERVIEW:
 - Flyvora is an Airfare Price Index project developed
   as a Smart India Hackathon 2026 prototype.
 - It visualises airfare price-index trends.
 - It is not an exact flight-price prediction product.
 
-There are two separate implementations:
+There are two separate implementations.
 
-1. Personal Node.js Implementation:
-- GitHub: https://github.com/PranavUI3/Flyvora
+1. PERSONAL NODE.JS IMPLEMENTATION:
+- GitHub:
+  https://github.com/PranavUI3/Flyvora
 - This is Pranav's personal implementation.
 - Frontend: HTML, CSS and JavaScript.
 - Backend: Node.js and Express.
@@ -252,8 +249,9 @@ There are two separate implementations:
 - Pranav developed the Node.js/Express backend.
 - Dashboard uses demo data, not live production data.
 
-2. Collaborative Python Implementation:
-- GitHub: https://github.com/vanshmodanwal01/Flyvora
+2. COLLABORATIVE PYTHON IMPLEMENTATION:
+- GitHub:
+  https://github.com/vanshmodanwal01/Flyvora
 - This is a collaborative team implementation.
 - Backend: Python and Django.
 - Includes Data Science-related functionality.
@@ -279,7 +277,9 @@ STRICT VERSION DISTINCTION:
 - Do not describe the frontend development as
   completely independent or without assistance.
 
-PRANAV AI - IMPLEMENTATION STATUS:
+==================================================
+PRANAV AI - IMPLEMENTATION STATUS
+==================================================
 
 PROJECT OVERVIEW:
 - Pranav AI is a personal AI-powered portfolio chatbot.
@@ -293,22 +293,36 @@ TECHNOLOGY STACK:
 - Frontend: Next.js, React, TypeScript and Tailwind CSS.
 - Backend API: Node.js, Express and TypeScript.
 - AI service: Python and FastAPI.
-- Database: MySQL.
+- Database: PostgreSQL 18.
 - ORM: Prisma.
+- Vector database: PostgreSQL with pgvector extension.
 - LLM provider: Groq API.
 - LLM model: openai/gpt-oss-120b.
 - Agent orchestration: LangGraph.
-- Vector database: Qdrant.
 - Embedding model: sentence-transformers/all-MiniLM-L6-v2.
+
+DATABASE ARCHITECTURE:
+- PostgreSQL is used for application persistence
+  and vector storage.
+- Prisma manages conversation and message persistence
+  in the public schema.
+- Python manages the RAG knowledge_chunks table
+  in the rag schema using pgvector.
+- Both application persistence and vector retrieval
+  use the same PostgreSQL database.
+- Do not describe MySQL or Qdrant as current technologies.
 
 RAG IMPLEMENTATION:
 The following components are implemented and tested:
 - PDF knowledge-base ingestion using PyMuPDF.
-- Section-based document chunking.
+- Hierarchical, section-aware document chunking.
+- Cross-page section continuity.
+- Project-specific metadata and parent-section tracking.
 - Text embeddings using sentence-transformers.
-- Qdrant vector indexing.
-- Vector retrieval from Qdrant.
-- Section-filtered retrieval.
+- PostgreSQL pgvector indexing.
+- Vector retrieval using cosine similarity.
+- Project-aware and section-aware retrieval.
+- Similarity-based result ranking and filtering.
 - Retrieved knowledge passed into agent response generation.
 
 LANGGRAPH MULTI-AGENT IMPLEMENTATION:
@@ -334,9 +348,11 @@ OTHER IMPLEMENTED AND TESTED COMPONENTS:
 - Groq client integration.
 - FastAPI AI service.
 - Express backend API.
-- MySQL conversation and message persistence using Prisma.
+- PostgreSQL conversation and message persistence using Prisma.
+- Python PostgreSQL connection and pgvector integration.
 - Node and Python service connectivity.
 - Separate Python streaming endpoint.
+- PDF knowledge-base indexing and retrieval tests.
 
 PENDING INTEGRATION:
 - Complete visitor chat integration from the Next.js
@@ -364,18 +380,21 @@ STRICT STATUS RULES:
   as pending.
 - Do not claim complete frontend-to-backend integration.
 - Do not claim the streaming endpoint uses LangGraph.
+- Do not describe MySQL or Qdrant as current technologies.
 - Do not exaggerate project completion.
 - Do not invent additional functionality or technologies.
 
+==================================================
+KNOWLEDGE CONTEXT
+==================================================
 
-Knowledge Context:
 {context}
 """
         },
         {
             "role": "user",
-            "content": question
-        }
+            "content": question,
+        },
     ]
 
     answer = await generate_response(messages)
