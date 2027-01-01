@@ -1,5 +1,5 @@
 import json
-
+import traceback
 from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 
@@ -99,12 +99,9 @@ async def chat_stream(request: ChatRequest):
             yield "data: [DONE]\n\n"
 
         except Exception as error:
-
             print(f"Streaming error: {error}")
-
-            yield (
-                f"data: {json.dumps({'error': 'AI response generation failed.'})}\n\n"
-            )
+            traceback.print_exc()
+            yield (f"data: {json.dumps({'error': 'AI response generation failed.'})}\n\n")
 
     return StreamingResponse(
         generate(),
