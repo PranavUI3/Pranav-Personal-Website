@@ -28,7 +28,6 @@ const suggestions = [
   "Tell me about your projects",
   "What's your tech stack?",
   "Tell me about your AI work",
-  "How can I contact you?",
 ];
 
 function parsePositiveIntegerId(value: unknown): number | null {
