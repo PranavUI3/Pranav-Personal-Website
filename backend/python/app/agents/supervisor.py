@@ -1,5 +1,6 @@
 
 import json
+import re
 
 from app.graph.state import AgentState
 from app.llm.groq_client import generate_response
@@ -11,6 +12,22 @@ ALLOWED_AGENTS = {
     "learning_agent",
     "career_agent",
 }
+
+CODE_FENCE_PATTERN = re.compile(
+    r"^\s*```(?:json)?\s*\r?\n?(.*?)\r?\n?```\s*$",
+    re.DOTALL | re.IGNORECASE,
+)
+
+
+def _strip_code_fences(text: str) -> str:
+    """
+    Strip optional Markdown code fences wrapping a JSON response.
+    """
+    stripped = text.strip()
+    match = CODE_FENCE_PATTERN.match(stripped)
+    if match:
+        return match.group(1).strip()
+    return stripped
 
 
 async def supervisor_node(state: AgentState) -> dict:
@@ -96,7 +113,8 @@ Output format:
     )
 
     try:
-        result = json.loads(response)
+        cleaned_response = _strip_code_fences(response)
+        result = json.loads(cleaned_response)
 
         if not isinstance(result, dict):
             raise ValueError("Supervisor response must be a JSON object.")

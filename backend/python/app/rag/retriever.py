@@ -14,24 +14,28 @@ PROJECT_CONFIGS = [
         "key": "pranav_ai",
         "keywords": ("pranav ai", "portfolio chatbot", "portfolio assistant"),
         "patterns": ("%pranav ai%",),
+        "exclude_patterns": ("%grounding and answering rules%",),
         "min_score": DEFAULT_MIN_SCORE,
     },
     {
         "key": "inkloom_ai",
         "keywords": ("inkloom", "inkloom ai"),
         "patterns": ("%inkloom%",),
+        "exclude_patterns": (),
         "min_score": DEFAULT_MIN_SCORE,
     },
     {
         "key": "terratrends",
         "keywords": ("terratrends", "terra trends"),
         "patterns": ("%terratrends%", "%terra trends%"),
+        "exclude_patterns": (),
         "min_score": DEFAULT_MIN_SCORE,
     },
     {
         "key": "flyvora",
         "keywords": ("flyvora", "airfare price index"),
         "patterns": ("%flyvora%", "%airfare price index%"),
+        "exclude_patterns": (),
         "min_score": 0.30,
     },
 ]
@@ -47,10 +51,30 @@ WHERE (
     COALESCE(section, '') ILIKE ANY(%s)
     OR COALESCE(metadata->>'parent_section', '') ILIKE ANY(%s)
 )
+AND NOT (
+    COALESCE(section, '') ILIKE ANY(%s)
+)
 ORDER BY embedding <=> %s::vector ASC
 LIMIT %s;
 """
 
+PROJECT_QUERY_NO_EXCLUDE_SQL = f"""
+SELECT
+    id,
+    text,
+    metadata,
+    1 - (embedding <=> %s::vector) AS score
+FROM {FULL_TABLE_NAME}
+WHERE (
+    COALESCE(section, '') ILIKE ANY(%s)
+    OR COALESCE(metadata->>'parent_section', '') ILIKE ANY(%s)
+)
+ORDER BY embedding <=> %s::vector ASC
+LIMIT %s;
+"""
+
+# Exclude cover-page metadata ('General') from unfiltered semantic queries so it
+# does not displace factual profile, education, learning, or career sections.
 GENERAL_QUERY_SQL = f"""
 SELECT
     id,
@@ -58,6 +82,7 @@ SELECT
     metadata,
     1 - (embedding <=> %s::vector) AS score
 FROM {FULL_TABLE_NAME}
+WHERE COALESCE(section, '') <> 'General'
 ORDER BY embedding <=> %s::vector ASC
 LIMIT %s;
 """
@@ -111,6 +136,7 @@ def retrieve_chunks(
     limit: int = 3,
     min_score: float = DEFAULT_MIN_SCORE,
     max_results: int | None = None,
+    project_scoped: bool = True,
     conn: psycopg.Connection | None = None,
 ) -> list[dict]:
     """
@@ -119,8 +145,9 @@ def retrieve_chunks(
     When a question references one or more known projects, retrieval scopes to each
     project's section and parent_section metadata using ILIKE patterns so subsection
     children (such as Flyvora's two implementations) remain included without leaking
-    unrelated projects. Combined results are deduplicated, ranked by similarity score
-    descending, and capped by `max_results`.
+    unrelated projects. Unfiltered queries exclude cover-page 'General' metadata.
+    Combined results are deduplicated, ranked by similarity score descending, and
+    capped by `max_results`.
     """
     if not question.strip():
         return []
@@ -134,7 +161,7 @@ def retrieve_chunks(
         )
 
     query_vector = Vector(query_embedding)
-    matched_projects = detect_projects(question)
+    matched_projects = detect_projects(question) if project_scoped else []
 
     if max_results is not None:
         effective_max_results = max_results
@@ -153,16 +180,23 @@ def retrieve_chunks(
             if matched_projects:
                 for project in matched_projects:
                     patterns = list(project["patterns"])
+                    exclude_patterns = list(project.get("exclude_patterns", ()))
                     effective_min_score = (
                         project["min_score"]
                         if min_score == DEFAULT_MIN_SCORE
                         else min_score
                     )
 
-                    cur.execute(
-                        PROJECT_QUERY_SQL,
-                        (query_vector, patterns, patterns, query_vector, limit),
-                    )
+                    if exclude_patterns:
+                        cur.execute(
+                            PROJECT_QUERY_SQL,
+                            (query_vector, patterns, patterns, exclude_patterns, query_vector, limit),
+                        )
+                    else:
+                        cur.execute(
+                            PROJECT_QUERY_NO_EXCLUDE_SQL,
+                            (query_vector, patterns, patterns, query_vector, limit),
+                        )
                     rows = cur.fetchall()
                     _append_results(rows, effective_min_score, seen_ids, retrieved_chunks)
             else:
