@@ -116,3 +116,8 @@ backend/python/storage/qdrant/
 .neon
 
 .env.local
+# ==========================================
+# Local database backups and storage
+# ==========================================
+database-backups/*.dump
+backend/python/storage/
